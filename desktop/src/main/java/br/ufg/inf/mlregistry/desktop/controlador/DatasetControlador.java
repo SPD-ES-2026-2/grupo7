@@ -30,6 +30,8 @@ public class DatasetControlador {
     private final DatasetRepositorio datasets;
     private final Executor calculos;
     private Task<String> calculoAtual;
+    private String caminhoAnterior;
+    private String hashAnterior;
 
     /** Id do registro mostrado no formulário; nulo quando o formulário é de um cadastro novo. */
     private Long emEdicao;
@@ -122,6 +124,10 @@ public class DatasetControlador {
     }
 
     private void calcularHash(Path arquivo) {
+        if (calculoAtual == null) {
+            caminhoAnterior = campoCaminho.getText();
+            hashAnterior = campoHash.getText();
+        }
         interromperCalculo();
         campoCaminho.setText(arquivo.toString());
         campoHash.clear();
@@ -138,7 +144,9 @@ public class DatasetControlador {
         });
         calculo.setOnFailed(evento -> {
             LOG.log(Level.WARNING, "Falha ao calcular o hash de " + arquivo, calculo.getException());
-            campoCaminho.clear();
+            // Volta ao arquivo de antes, para a falha não apagar o que já estava no formulário.
+            campoCaminho.setText(caminhoAnterior);
+            campoHash.setText(hashAnterior);
             terminarCalculo();
             Telas.erro(mensagem, "Não foi possível ler o arquivo " + arquivo.getFileName() + ".");
         });

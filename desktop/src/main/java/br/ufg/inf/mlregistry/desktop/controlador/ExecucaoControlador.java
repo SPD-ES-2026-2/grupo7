@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -42,6 +43,9 @@ public class ExecucaoControlador {
 
     /** Id da execução mostrada no formulário; nulo quando o formulário é de uma execução nova. */
     private Long emEdicao;
+    /** Início e fim como estão no banco, com os segundos que o formulário não mostra. */
+    private LocalDateTime inicioGravado;
+    private LocalDateTime fimGravado;
     private Map<Long, Dataset> datasetsPorId = Map.of();
     private TabelaChaveValor<String> parametros;
     private TabelaChaveValor<Double> metricas;
@@ -137,8 +141,10 @@ public class ExecucaoControlador {
         Telas.exibir(campoPapel, PAPEIS::get);
 
         tabela.getSelectionModel().selectedItemProperty().addListener((obs, antes, escolhida) -> {
-            if (escolhida != null && !Objects.equals(escolhida.getId(), emEdicao)) {
-                Telas.tentar(mensagem, "carregar a execução", () -> preencher(escolhida.getId()));
+            if (escolhida != null && !Objects.equals(escolhida.getId(), emEdicao)
+                    && !Telas.tentar(mensagem, "carregar a execução", () -> preencher(escolhida.getId()))) {
+                // Sem isso, o formulário continuaria com a execução anterior e Salvar a alteraria.
+                limparFormulario();
             }
         });
         recarregar();
@@ -198,8 +204,10 @@ public class ExecucaoControlador {
         }
     }
 
+    /** Também ligado ao Enter nos campos, para o Enter não acionar o Salvar da execução. */
     @FXML
-    void adicionarParametro() {
+    void adicionarParametro(ActionEvent evento) {
+        evento.consume();
         if (Telas.tentar(mensagem, "adicionar o parâmetro", parametros::adicionar)) {
             mensagem.setText("");
         }
@@ -210,8 +218,10 @@ public class ExecucaoControlador {
         parametros.removerEscolhido();
     }
 
+    /** Também ligado ao Enter nos campos, para o Enter não acionar o Salvar da execução. */
     @FXML
-    void adicionarMetrica() {
+    void adicionarMetrica(ActionEvent evento) {
+        evento.consume();
         if (Telas.tentar(mensagem, "adicionar a métrica", metricas::adicionar)) {
             mensagem.setText("");
         }
@@ -240,6 +250,8 @@ public class ExecucaoControlador {
     private void preencher(Long id) {
         DadosExecucao dados = execucoes.dados(id).orElseThrow(() -> Campos.sumiu("registro de execução"));
         emEdicao = id;
+        inicioGravado = dados.inicio();
+        fimGravado = dados.fim();
         Telas.escolher(campoExperimento, dados.experimentoId(), Experimento::getId);
         campoAlgoritmo.setText(dados.algoritmo());
         campoStatus.setValue(dados.status());
@@ -261,8 +273,8 @@ public class ExecucaoControlador {
         if (campoStatus.getValue() == null) {
             throw new EntradaInvalidaException("Escolha o status da execução.");
         }
-        LocalDateTime inicio = Campos.dataHoraOpcional(campoInicio.getText(), "o início");
-        LocalDateTime fim = Campos.dataHoraOpcional(campoFim.getText(), "o fim");
+        LocalDateTime inicio = Campos.dataHoraOpcional(campoInicio.getText(), "o início", inicioGravado);
+        LocalDateTime fim = Campos.dataHoraOpcional(campoFim.getText(), "o fim", fimGravado);
         Campos.conferirPeriodo(inicio, fim);
         if (campoDataset.getValue() != null) {
             incluirDatasetEscolhido();
@@ -289,6 +301,8 @@ public class ExecucaoControlador {
 
     private void limparFormulario() {
         emEdicao = null;
+        inicioGravado = null;
+        fimGravado = null;
         campoExperimento.setValue(null);
         campoAlgoritmo.clear();
         campoStatus.setValue("CONCLUIDA");

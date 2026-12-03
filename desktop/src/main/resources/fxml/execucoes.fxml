@@ -75,8 +75,8 @@
                 </placeholder>
             </TableView>
             <HBox spacing="8">
-                <TextField fx:id="campoParametroNome" promptText="Nome (repetido troca o valor)" HBox.hgrow="ALWAYS"/>
-                <TextField fx:id="campoParametroValor" promptText="Valor" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoParametroNome" onAction="#adicionarParametro" promptText="Nome (repetido troca o valor)" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoParametroValor" onAction="#adicionarParametro" promptText="Valor" HBox.hgrow="ALWAYS"/>
                 <Button text="Adicionar" onAction="#adicionarParametro"/>
                 <Button text="Remover" onAction="#removerParametro"/>
             </HBox>
@@ -92,8 +92,8 @@
                 </placeholder>
             </TableView>
             <HBox spacing="8">
-                <TextField fx:id="campoMetricaNome" promptText="Nome (repetido troca o valor)" HBox.hgrow="ALWAYS"/>
-                <TextField fx:id="campoMetricaValor" promptText="Valor, como 0,91" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoMetricaNome" onAction="#adicionarMetrica" promptText="Nome (repetido troca o valor)" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoMetricaValor" onAction="#adicionarMetrica" promptText="Valor, como 0,91" HBox.hgrow="ALWAYS"/>
                 <Button text="Adicionar" onAction="#adicionarMetrica"/>
                 <Button text="Remover" onAction="#removerMetrica"/>
             </HBox>
