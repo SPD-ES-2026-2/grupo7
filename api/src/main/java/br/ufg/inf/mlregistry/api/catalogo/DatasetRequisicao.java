@@ -13,7 +13,7 @@ public record DatasetRequisicao(
         @NotBlank @Size(max = 100) String nome,
         @NotBlank @Size(max = 50) String versao,
         @NotBlank @Size(max = 500) String caminho,
-        @PositiveOrZero long numLinhas,
+        @NotNull @PositiveOrZero Long numLinhas,
         @NotNull @Pattern(regexp = SHA256_HEX, message = SHA256_MENSAGEM) String hashSha256) {
 
     static final String SHA256_HEX = "[0-9a-f]{64}";

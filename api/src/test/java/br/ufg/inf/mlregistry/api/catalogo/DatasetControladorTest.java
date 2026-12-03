@@ -64,6 +64,15 @@ class DatasetControladorTest {
     }
 
     @Test
+    void numeroDeLinhasAusenteDa400() throws Exception {
+        mvc.perform(post("/datasets").contentType(MediaType.APPLICATION_JSON)
+                        .content(CORPO.replace("\"numLinhas\": 10000,", "")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.numLinhas").exists());
+        verifyNoInteractions(servico);
+    }
+
+    @Test
     void jsonQuebradoDa400() throws Exception {
         mvc.perform(post("/datasets").contentType(MediaType.APPLICATION_JSON).content("{\"nome\": "))
                 .andExpect(status().isBadRequest());
