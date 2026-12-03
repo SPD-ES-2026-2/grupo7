@@ -44,6 +44,12 @@ public class Projeto {
         this.criadoEm = Objects.requireNonNull(criadoEm, "criadoEm");
     }
 
+    /** Troca o nome e a descrição; a unicidade do nome é conferida pelo banco ao gravar. */
+    public void alterar(String novoNome, String novaDescricao) {
+        this.nome = Objects.requireNonNull(novoNome, "nome");
+        this.descricao = novaDescricao;
+    }
+
     public Long getId() {
         return id;
     }
