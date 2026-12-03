@@ -64,7 +64,8 @@ class VersaoControladorTest {
     @Test
     void estagioDesconhecidoNoFiltroDa400() throws Exception {
         mvc.perform(get("/modelos/m1/versoes").param("estagio", "TESTANDO"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("O parâmetro estagio não aceita o valor TESTANDO."));
         verifyNoInteractions(servico);
     }
 

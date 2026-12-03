@@ -3,6 +3,7 @@ package br.ufg.inf.mlregistry.api.erro;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -72,6 +73,15 @@ public class TratamentoDeErros extends ResponseEntityExceptionHandler {
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail corpo = problema(HttpStatus.BAD_REQUEST, "Requisição inválida",
                 "O corpo está ausente, não é um JSON válido ou tem um valor fora dos permitidos.");
+        return handleExceptionInternal(ex, corpo, headers, status, request);
+    }
+
+    /** Parâmetro de consulta com valor fora dos permitidos, como {@code ?estagio=XYZ}. */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        ProblemDetail corpo = problema(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "O parâmetro " + ex.getPropertyName() + " não aceita o valor " + ex.getValue() + ".");
         return handleExceptionInternal(ex, corpo, headers, status, request);
     }
 
