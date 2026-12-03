@@ -1,0 +1,89 @@
+@startuml classes-catalogo
+!pragma layout smetana
+title MLRegistry - modelo de documentos do catálogo (MongoDB)
+hide empty methods
+
+enum TarefaML {
+  CLASSIFICACAO
+  REGRESSAO
+  CLUSTERING
+  NLP
+  VISAO
+  OUTRA
+}
+
+enum Estagio {
+  NENHUM
+  STAGING
+  PRODUCTION
+  ARCHIVED
+  + podeIrPara(destino : Estagio) : boolean
+}
+
+enum PapelDataset {
+  TREINO
+  VALIDACAO
+  TESTE
+}
+
+class Modelo <<coleção modelos>> {
+  id : String
+  nome : String
+  tarefa : TarefaML
+  descricao : String
+  projeto : String
+  ultimaVersao : int
+  criadoEm : Instant
+}
+
+class Versao <<coleção versoes>> {
+  id : String
+  modeloId : String
+  numero : int
+  estagio : Estagio
+  artefatoUri : String
+  metricasResumo : Map<String, Double>
+  parametros : Map<String, String>
+  datasets : List<DatasetRef>
+  origem : Origem
+  criadaEm : Instant
+}
+
+class DatasetRef <<embutido>> {
+  id : String
+  nome : String
+  versao : String
+  hashSha256 : String
+  papel : PapelDataset
+}
+
+class Origem <<embutido>> {
+  instalacaoId : String
+  execucaoId : Long
+  eventoId : String
+}
+
+class Dataset <<coleção datasets>> {
+  id : String
+  nome : String
+  versao : String
+  caminho : String
+  numLinhas : long
+  hashSha256 : String
+}
+
+Modelo "1" -- "0..*" Versao : modeloId
+Versao *-- "0..*" DatasetRef
+Versao *-- "0..1" Origem
+DatasetRef ..> Dataset : referencia
+Modelo ..> TarefaML
+Versao ..> Estagio
+DatasetRef ..> PapelDataset
+
+note bottom of Versao
+  Índices únicos: (modeloId, numero) e,
+  parcial, (origem.instalacaoId, origem.execucaoId).
+  O número vem de modelos.ultimaVersao,
+  incrementado de forma atômica pela API.
+end note
+@enduml

@@ -1,0 +1,35 @@
+@startuml componentes
+!pragma layout smetana
+title MLRegistry - diagrama de componentes
+skinparam componentStyle uml2
+
+package "Máquina do cientista de dados" {
+  [gerador-dados\n(Python)] as GER
+  artifact "arquivos .parquet\n+ manifesto.json" as PQ
+  [desktop\n(JavaFX + JPA)] as DESK
+  database "SQLite" as SQL
+}
+
+package "Docker Compose" {
+  queue "Redis\nmlregistry.eventos\nmlregistry.retorno\nmlregistry.dlq" as RED
+  database "MongoDB" as MON
+}
+
+[integrador\n(Lettuce, depois Apache Camel)] as INT
+[api\n(Spring Boot + Spring Data MongoDB)] as API
+[comum\n(Estagio e evento canônico)] as COM
+interface "REST\n/modelos, /versoes, /datasets" as REST
+
+GER --> PQ : gera
+DESK ..> PQ : calcula SHA-256 e lê linhas do manifesto
+DESK --> SQL : JPA / Hibernate
+DESK --> RED : PUBLISH eventos
+RED ..> DESK : retorno (final)
+INT --> RED : SUBSCRIBE eventos
+INT --> REST : registra datasets e versões
+API - REST
+API --> MON : Spring Data MongoDB
+DESK ..> COM
+INT ..> COM
+API ..> COM
+@enduml

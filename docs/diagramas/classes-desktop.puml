@@ -1,0 +1,100 @@
+@startuml classes-desktop
+!pragma layout smetana
+title MLRegistry - entidades JPA do desktop (SQLite)
+hide empty methods
+
+enum PapelDataset {
+  TREINO
+  VALIDACAO
+  TESTE
+}
+
+enum StatusPromocao {
+  PENDENTE
+  ENVIADO
+}
+
+class Instalacao <<Entity>> {
+  id : String
+  criadaEm : LocalDateTime
+}
+
+class Projeto <<Entity>> {
+  id : Long
+  nome : String
+  descricao : String
+  criadoEm : LocalDateTime
+}
+
+class Experimento <<Entity>> {
+  id : Long
+  nome : String
+  descricao : String
+}
+
+class Execucao <<Entity>> {
+  id : Long
+  algoritmo : String
+  status : String
+  inicio : LocalDateTime
+  fim : LocalDateTime
+  artefatoUri : String
+}
+
+class Parametro <<Entity>> {
+  id : Long
+  chave : String
+  valor : String
+}
+
+class Metrica <<Entity>> {
+  id : Long
+  chave : String
+  valor : double
+}
+
+class Dataset <<Entity>> {
+  id : Long
+  nome : String
+  versao : String
+  caminho : String
+  numLinhas : long
+  hashSha256 : String
+}
+
+class ExecucaoDataset <<Entity>> {
+  id : Long
+  papel : PapelDataset
+}
+
+class Promocao <<Entity>> {
+  id : Long
+  eventoId : String
+  eventoJson : String
+  status : StatusPromocao
+  versaoIdCatalogo : String
+  estagioCatalogo : String
+  criadaEm : LocalDateTime
+}
+
+Projeto "1" *-- "0..*" Experimento
+Experimento "1" *-- "0..*" Execucao
+Execucao "1" *-- "0..*" Parametro
+Execucao "1" *-- "0..*" Metrica
+Execucao "1" *-- "0..*" ExecucaoDataset
+ExecucaoDataset "0..*" --> "1" Dataset
+Execucao "1" -- "0..1" Promocao : promovida em >
+ExecucaoDataset ..> PapelDataset
+Promocao ..> StatusPromocao
+
+note bottom of Promocao
+  Guarda o evento antes da publicação.
+  Só vira ENVIADO se algum assinante recebeu;
+  as PENDENTE são reenviadas na entrega final.
+end note
+
+note right of Instalacao
+  Linha única. O UUID distingue
+  execuções de desktops diferentes.
+end note
+@enduml
