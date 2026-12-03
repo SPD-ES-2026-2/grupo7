@@ -1,0 +1,28 @@
+{
+  "eventoId": "3f1c2a9e-7b4d-4c1e-9a52-0d6e8f3b2c71",
+  "tipo": "VersaoPromovida",
+  "versaoEsquema": 1,
+  "ocorridoEm": "2026-12-05T14:03:22Z",
+  "origem": "desktop",
+  "dados": {
+    "instalacaoId": "b51f0c7e-2d8a-4f3b-9c61-7a2e4d9f0b13",
+    "execucaoId": 42,
+    "projeto": "churn",
+    "experimento": "baseline-xgboost",
+    "modeloNome": "churn-classifier",
+    "tarefa": "CLASSIFICACAO",
+    "artefatoUri": "artefatos/churn-classifier/execucao-42.joblib",
+    "parametros": { "max_depth": "6", "learning_rate": "0.1" },
+    "metricas": { "auc": 0.91, "f1": 0.84 },
+    "datasets": [
+      {
+        "nome": "clientes",
+        "versao": "2.1",
+        "caminho": "data/clientes_v2_1.parquet",
+        "numLinhas": 10000,
+        "hashSha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "papel": "TREINO"
+      }
+    ]
+  }
+}
