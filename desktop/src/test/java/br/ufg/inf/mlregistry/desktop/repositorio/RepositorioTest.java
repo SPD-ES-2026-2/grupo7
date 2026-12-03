@@ -108,6 +108,24 @@ class RepositorioTest {
     }
 
     @Test
+    void listarPorValorNuloTrazOsRegistrosSemValor() {
+        projetos.salvar(new Projeto("churn", null, AGORA));
+        projetos.salvar(new Projeto("fraude", "Detecção de fraude", AGORA));
+
+        assertThat(projetos.listarPor("descricao", null)).extracting(Projeto::getNome).containsExactly("churn");
+    }
+
+    @Test
+    void salvarAlteracaoDeRegistroJaRemovidoDaRegistroInexistente() {
+        Projeto projeto = projetos.salvar(new Projeto("churn", null, AGORA));
+        projetos.remover(projeto.getId());
+        projeto.alterar("churn-v2", null);
+
+        assertThatThrownBy(() -> projetos.salvar(projeto))
+                .isInstanceOf(RegistroInexistenteException.class);
+    }
+
+    @Test
     void listarPorAtributoQueNaoExisteDaErro() {
         assertThatThrownBy(() -> parametros.listarPor("inexistente", "x"))
                 .isInstanceOf(IllegalArgumentException.class);

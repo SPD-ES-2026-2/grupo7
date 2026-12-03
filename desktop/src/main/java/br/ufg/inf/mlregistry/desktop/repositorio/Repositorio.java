@@ -2,6 +2,7 @@ package br.ufg.inf.mlregistry.desktop.repositorio;
 
 import br.ufg.inf.mlregistry.desktop.infra.BancoSqlite;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceException;
 import java.util.List;
 import java.util.Optional;
@@ -28,9 +29,12 @@ public class Repositorio<T, ID> {
     }
 
     /**
-     * Insere a entidade se ela ainda não tem id; senão, grava as alterações.
+     * Insere a entidade se ela ainda não tem id; senão, grava as alterações. A decisão pelo id
+     * serve às entidades com id gerado pelo banco. {@code Instalacao}, que tem id atribuído, é
+     * criada só por {@link InstalacaoRepositorio}.
      *
      * @return a entidade gravada, com o id preenchido
+     * @throws RegistroInexistenteException se a entidade alterada já tiver sido removida
      */
     public T salvar(T entidade) {
         try {
@@ -41,6 +45,9 @@ public class Repositorio<T, ID> {
                 }
                 return em.merge(entidade);
             });
+        } catch (OptimisticLockException e) {
+            throw new RegistroInexistenteException(
+                    "Este " + nomeDoTipo() + " não existe mais. Ele pode ter sido removido.", e);
         } catch (PersistenceException e) {
             if (ViolacaoDeRestricao.unicidade(e)) {
                 throw new RegistroRepetidoException(
@@ -66,16 +73,21 @@ public class Repositorio<T, ID> {
     }
 
     /**
-     * Lista as entidades cujo atributo é igual ao valor, em ordem de id.
+     * Lista as entidades cujo atributo é igual ao valor, em ordem de id. Com valor nulo, lista as
+     * que não têm valor nesse atributo.
      *
      * @param atributo nome do atributo mapeado, como {@code "execucao"}
      * @throws IllegalArgumentException se o atributo não existir na entidade
      */
     public List<T> listarPor(String atributo, Object valor) {
         return banco.emTransacao(em -> {
+            // Só nomes de atributos mapeados chegam ao JPQL; o valor vai sempre como parâmetro.
             em.getMetamodel().entity(tipo).getAttribute(atributo);
-            return em.createQuery("select e from " + entidade(em) + " e where e." + atributo
-                            + " = :valor order by e.id", tipo)
+            String consulta = "select e from " + entidade(em) + " e where e." + atributo;
+            if (valor == null) {
+                return em.createQuery(consulta + " is null order by e.id", tipo).getResultList();
+            }
+            return em.createQuery(consulta + " = :valor order by e.id", tipo)
                     .setParameter("valor", valor)
                     .getResultList();
         });
