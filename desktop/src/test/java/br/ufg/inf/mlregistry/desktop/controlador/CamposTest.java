@@ -103,4 +103,11 @@ class CamposTest {
         Campos.conferirPeriodo(inicio, null);
         Campos.conferirPeriodo(null, inicio);
     }
+
+    @Test
+    void registroQueSumiuDuranteAAlteracaoSugereCadastrarOutro() {
+        assertThat(Campos.sumiu("projeto"))
+                .isInstanceOf(EntradaInvalidaException.class)
+                .hasMessage("Este projeto não existe mais, talvez tenha sido removido. Clique em Novo para cadastrar outro.");
+    }
 }

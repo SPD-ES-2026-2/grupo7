@@ -87,6 +87,12 @@ final class Campos {
         }
     }
 
+    /** Erro para o registro que estava no formulário e foi removido enquanto era alterado. */
+    static EntradaInvalidaException sumiu(String registro) {
+        return new EntradaInvalidaException("Este " + registro
+                + " não existe mais, talvez tenha sido removido. Clique em Novo para cadastrar outro.");
+    }
+
     private static String maiuscula(String texto) {
         return Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
     }
