@@ -21,13 +21,15 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Banco SQLite local do desktop: aplica o {@code schema.sql}, liga as chaves estrangeiras
- * em cada conexão e entrega um {@link EntityManager} do Hibernate para o trabalho.
+ * Banco SQLite local do desktop: aplica o {@code schema.sql}, liga as chaves estrangeiras e a
+ * espera por bloqueio em cada conexão e entrega um {@link EntityManager} do Hibernate para o trabalho.
  */
 public final class BancoSqlite implements AutoCloseable {
 
     private static final String UNIDADE_DE_PERSISTENCIA = "mlregistry";
     private static final String ESQUEMA = "/db/schema.sql";
+    /** Quanto uma conexão espera outra liberar o arquivo antes de desistir com SQLITE_BUSY. */
+    private static final int ESPERA_POR_BLOQUEIO_MS = 5000;
 
     private final String url;
     private final EntityManagerFactory fabrica;
@@ -45,7 +47,7 @@ public final class BancoSqlite implements AutoCloseable {
     public static BancoSqlite abrir(Path arquivo) {
         Path absoluto = arquivo.toAbsolutePath();
         criarPasta(absoluto.getParent());
-        String url = "jdbc:sqlite:" + absoluto + "?foreign_keys=on";
+        String url = "jdbc:sqlite:" + absoluto + "?foreign_keys=on&busy_timeout=" + ESPERA_POR_BLOQUEIO_MS;
         aplicarEsquema(url);
         EntityManagerFactory fabrica = Persistence.createEntityManagerFactory(
                 UNIDADE_DE_PERSISTENCIA, Map.of("jakarta.persistence.jdbc.url", url));
