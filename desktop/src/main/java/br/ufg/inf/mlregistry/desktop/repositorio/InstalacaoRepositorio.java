@@ -20,8 +20,9 @@ public class InstalacaoRepositorio {
     }
 
     /**
-     * Devolve a instalação gravada. Se houver mais de uma (dois desktops abrindo o mesmo arquivo
-     * pela primeira vez ao mesmo tempo), vale sempre a mais antiga.
+     * Devolve a instalação gravada, criando-a se ainda não existir. O app chama este método uma
+     * vez, ao abrir o banco. Se dois processos abrirem o mesmo arquivo pela primeira vez ao mesmo
+     * tempo e cada um gravar uma linha, as leituras seguintes ficam sempre com a mais antiga.
      */
     public Instalacao atual() {
         return banco.emTransacao(em -> em
