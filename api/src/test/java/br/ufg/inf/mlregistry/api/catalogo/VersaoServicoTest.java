@@ -22,7 +22,8 @@ import org.springframework.data.mongodb.core.MongoTemplate;
  * Regras do serviço de versões contra o MongoDB do docker compose.
  */
 @DataMongoTest
-@Import({IndicesDoCatalogo.class, NumeracaoDeVersoes.class, VersaoServico.class, RelogioDeTeste.class})
+@Import({IndicesDoCatalogo.class, NumeracaoDeVersoes.class, VersaoServico.class, ChavesDeMapaComPonto.class,
+        RelogioDeTeste.class})
 class VersaoServicoTest {
 
     private static final String ID_INEXISTENTE = "6750a1c2e4b0f3a1d2c3b4a5";
@@ -59,6 +60,18 @@ class VersaoServicoTest {
         assertThat(primeira.estagio()).isEqualTo(Estagio.NENHUM);
         assertThat(primeira.criadaEm()).isEqualTo(RelogioDeTeste.AGORA);
         assertThat(primeira.metricasResumo()).containsEntry("auc", 0.91);
+    }
+
+    @Test
+    void guardaParametrosEMetricasComPontoNaChave() {
+        VersaoRequisicao comPonto = new VersaoRequisicao("artefatos/churn.joblib", Map.of("val.auc", 0.88),
+                Map.of("learning.rate", "0.1"), List.of(), null);
+
+        String id = servico.criar(modeloId, comPonto).id();
+
+        Versao lida = servico.buscar(id);
+        assertThat(lida.metricasResumo()).containsEntry("val.auc", 0.88);
+        assertThat(lida.parametros()).containsEntry("learning.rate", "0.1");
     }
 
     @Test
