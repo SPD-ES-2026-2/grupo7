@@ -62,6 +62,17 @@ public class Execucao {
         this.artefatoUri = artefatoUri;
     }
 
+    /** Troca os dados da execução; parâmetros, métricas e datasets são trocados pelo repositório. */
+    public void alterar(Experimento novoExperimento, String novoAlgoritmo, String novoStatus,
+            LocalDateTime novoInicio, LocalDateTime novoFim, String novoArtefatoUri) {
+        this.experimento = Objects.requireNonNull(novoExperimento, "experimento");
+        this.algoritmo = Objects.requireNonNull(novoAlgoritmo, "algoritmo");
+        this.status = Objects.requireNonNull(novoStatus, "status");
+        this.inicio = novoInicio;
+        this.fim = novoFim;
+        this.artefatoUri = novoArtefatoUri;
+    }
+
     public Long getId() {
         return id;
     }
