@@ -54,6 +54,16 @@ public class Dataset {
         this.hashSha256 = Objects.requireNonNull(hashSha256, "hashSha256");
     }
 
+    /** Troca os dados do dataset; o hash só muda quando outro arquivo é escolhido. */
+    public void alterar(String novoNome, String novaVersao, String novoCaminho, Long novoNumLinhas,
+            String novoHashSha256) {
+        this.nome = Objects.requireNonNull(novoNome, "nome");
+        this.versao = Objects.requireNonNull(novaVersao, "versao");
+        this.caminho = Objects.requireNonNull(novoCaminho, "caminho");
+        this.numLinhas = novoNumLinhas;
+        this.hashSha256 = Objects.requireNonNull(novoHashSha256, "hashSha256");
+    }
+
     public Long getId() {
         return id;
     }

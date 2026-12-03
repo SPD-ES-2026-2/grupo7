@@ -11,7 +11,7 @@ import java.util.List;
 public class ProjetoRepositorio extends Repositorio<Projeto, Long> {
 
     public ProjetoRepositorio(BancoSqlite banco) {
-        super(banco, Projeto.class);
+        super(banco, Projeto.class, "o projeto");
     }
 
     /**

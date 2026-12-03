@@ -45,6 +45,13 @@ public class Experimento {
         this.descricao = descricao;
     }
 
+    /** Troca o projeto, o nome e a descrição; a unicidade do nome no projeto é conferida pelo banco. */
+    public void alterar(Projeto novoProjeto, String novoNome, String novaDescricao) {
+        this.projeto = Objects.requireNonNull(novoProjeto, "projeto");
+        this.nome = Objects.requireNonNull(novoNome, "nome");
+        this.descricao = novaDescricao;
+    }
+
     public Long getId() {
         return id;
     }

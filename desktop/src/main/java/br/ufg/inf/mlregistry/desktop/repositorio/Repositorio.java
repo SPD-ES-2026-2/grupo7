@@ -6,6 +6,7 @@ import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceException;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Operações comuns a todas as entidades do desktop, cada uma na sua própria transação. As
@@ -22,10 +23,19 @@ public class Repositorio<T, ID> {
 
     private final BancoSqlite banco;
     private final Class<T> tipo;
+    private final String nomeNaFrase;
 
     public Repositorio(BancoSqlite banco, Class<T> tipo) {
+        this(banco, tipo, "o registro");
+    }
+
+    /**
+     * @param nomeNaFrase como a entidade aparece nas mensagens de erro, com artigo: "a execução"
+     */
+    protected Repositorio(BancoSqlite banco, Class<T> tipo, String nomeNaFrase) {
         this.banco = banco;
         this.tipo = tipo;
+        this.nomeNaFrase = nomeNaFrase;
     }
 
     /**
@@ -37,28 +47,13 @@ public class Repositorio<T, ID> {
      * @throws RegistroInexistenteException se a entidade alterada já tiver sido removida
      */
     public T salvar(T entidade) {
-        try {
-            return banco.emTransacao(em -> {
-                if (idDe(em, entidade) == null) {
-                    em.persist(entidade);
-                    return entidade;
-                }
-                return em.merge(entidade);
-            });
-        } catch (OptimisticLockException e) {
-            throw new RegistroInexistenteException(
-                    "Este " + nomeDoTipo() + " não existe mais. Ele pode ter sido removido.", e);
-        } catch (PersistenceException e) {
-            if (ViolacaoDeRestricao.unicidade(e)) {
-                throw new RegistroRepetidoException(
-                        "Já existe " + nomeDoTipo() + " com esses dados, que precisam ser únicos.", e);
+        return gravar(em -> {
+            if (idDe(em, entidade) == null) {
+                em.persist(entidade);
+                return entidade;
             }
-            if (ViolacaoDeRestricao.chaveEstrangeira(e)) {
-                throw new ReferenciaInexistenteException(
-                        "O registro ligado a este " + nomeDoTipo() + " não existe mais.", e);
-            }
-            throw e;
-        }
+            return em.merge(entidade);
+        });
     }
 
     public Optional<T> buscarPorId(ID id) {
@@ -112,10 +107,45 @@ public class Repositorio<T, ID> {
         } catch (PersistenceException e) {
             if (ViolacaoDeRestricao.chaveEstrangeira(e)) {
                 throw new RegistroEmUsoException(
-                        "Este " + nomeDoTipo() + " está em uso por outro registro e não pode ser removido.", e);
+                        "Não foi possível remover " + nomeNaFrase + ": outros cadastros dependem desse registro.", e);
             }
             throw e;
         }
+    }
+
+    /**
+     * Executa uma gravação numa transação, traduzindo as violações de restrição do SQLite.
+     *
+     * @throws RegistroRepetidoException      se um valor único já estiver em uso
+     * @throws ReferenciaInexistenteException se um registro referenciado não existir mais
+     * @throws RegistroInexistenteException   se o registro alterado tiver sido removido
+     */
+    protected <R> R gravar(Function<EntityManager, R> trabalho) {
+        try {
+            return banco.emTransacao(trabalho);
+        } catch (OptimisticLockException e) {
+            throw inexistente(e);
+        } catch (PersistenceException e) {
+            if (ViolacaoDeRestricao.unicidade(e)) {
+                throw new RegistroRepetidoException("Não foi possível gravar " + nomeNaFrase
+                        + ": já existe um cadastro com os mesmos dados únicos.", e);
+            }
+            if (ViolacaoDeRestricao.chaveEstrangeira(e)) {
+                throw new ReferenciaInexistenteException("Não foi possível gravar " + nomeNaFrase
+                        + ": um cadastro ligado a esse registro não existe mais.", e);
+            }
+            throw e;
+        }
+    }
+
+    /** Executa uma leitura numa transação. */
+    protected <R> R ler(Function<EntityManager, R> trabalho) {
+        return banco.emTransacao(trabalho);
+    }
+
+    protected RegistroInexistenteException inexistente(Throwable causa) {
+        return new RegistroInexistenteException("Não foi possível gravar " + nomeNaFrase
+                + ": esse cadastro não existe mais. Ele pode ter sido removido.", causa);
     }
 
     private Object idDe(EntityManager em, T entidade) {
@@ -124,9 +154,5 @@ public class Repositorio<T, ID> {
 
     private String entidade(EntityManager em) {
         return em.getMetamodel().entity(tipo).getName();
-    }
-
-    private String nomeDoTipo() {
-        return tipo.getSimpleName().toLowerCase();
     }
 }
