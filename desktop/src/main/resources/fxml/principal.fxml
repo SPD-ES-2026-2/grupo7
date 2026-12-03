@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+
+<TabPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+         fx:id="abas" tabClosingPolicy="UNAVAILABLE"
+         fx:controller="br.ufg.inf.mlregistry.desktop.controlador.PrincipalControlador">
+    <Tab fx:id="abaProjetos" text="Projetos">
+        <fx:include fx:id="projetos" source="projetos.fxml"/>
+    </Tab>
+    <Tab fx:id="abaExperimentos" text="Experimentos">
+        <fx:include fx:id="experimentos" source="experimentos.fxml"/>
+    </Tab>
+    <Tab fx:id="abaExecucoes" text="Execuções">
+        <fx:include fx:id="execucoes" source="execucoes.fxml"/>
+    </Tab>
+    <Tab fx:id="abaDatasets" text="Datasets">
+        <fx:include fx:id="datasets" source="datasets.fxml"/>
+    </Tab>
+</TabPane>
