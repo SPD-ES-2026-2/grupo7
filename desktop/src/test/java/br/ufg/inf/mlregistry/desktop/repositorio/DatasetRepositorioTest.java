@@ -97,16 +97,48 @@ class DatasetRepositorioTest {
     @Test
     void datasetUsadoPorExecucaoNaoPodeSerRemovido() {
         Dataset clientes = datasets.salvar(new Dataset("clientes", "1.0", "data/clientes.parquet", null, HASH_A));
+        usarEmExecucao(clientes);
+
+        assertThatThrownBy(() -> datasets.remover(clientes.getId()))
+                .isInstanceOf(RegistroEmUsoException.class)
+                .hasMessage("O dataset \"clientes\" versão 1.0 é usado por alguma execução e não pode ser removido.");
+    }
+
+    @Test
+    void datasetUsadoPorExecucaoNaoTrocaDeArquivo() {
+        Dataset clientes = datasets.salvar(new Dataset("clientes", "1.0", "data/clientes.parquet", null, HASH_A));
+        usarEmExecucao(clientes);
+        Dataset lido = datasets.buscarPorId(clientes.getId()).orElseThrow();
+
+        lido.alterar("clientes", "1.0", "data/outro.parquet", null, HASH_B);
+
+        assertThatThrownBy(() -> datasets.salvar(lido))
+                .isInstanceOf(RegistroEmUsoException.class)
+                .hasMessage("O dataset \"clientes\" versão 1.0 é usado por alguma execução e não pode trocar de arquivo."
+                        + " Cadastre o arquivo novo como outra versão.");
+        assertThat(datasets.buscarPorId(clientes.getId()).orElseThrow().getHashSha256()).isEqualTo(HASH_A);
+    }
+
+    @Test
+    void datasetUsadoPorExecucaoPodeMudarCaminhoENomeSemTrocarOArquivo() {
+        Dataset clientes = datasets.salvar(new Dataset("clientes", "1.0", "data/clientes.parquet", null, HASH_A));
+        usarEmExecucao(clientes);
+        Dataset lido = datasets.buscarPorId(clientes.getId()).orElseThrow();
+
+        lido.alterar("clientes-br", "1.0", "/dados/movidos/clientes.parquet", 10L, HASH_A);
+        datasets.salvar(lido);
+
+        assertThat(datasets.buscarPorId(clientes.getId()).orElseThrow().getCaminho())
+                .isEqualTo("/dados/movidos/clientes.parquet");
+    }
+
+    private void usarEmExecucao(Dataset dataset) {
         Projeto projeto = new Repositorio<>(banco, Projeto.class).salvar(new Projeto("churn", null, AGORA));
         Experimento experimento = new Repositorio<>(banco, Experimento.class)
                 .salvar(new Experimento(projeto, "baseline", null));
         Execucao execucao = new Repositorio<>(banco, Execucao.class)
                 .salvar(new Execucao(experimento, "xgboost", "CONCLUIDA", null, null, null));
         new Repositorio<>(banco, ExecucaoDataset.class)
-                .salvar(new ExecucaoDataset(execucao, clientes, PapelDataset.TREINO));
-
-        assertThatThrownBy(() -> datasets.remover(clientes.getId()))
-                .isInstanceOf(RegistroEmUsoException.class)
-                .hasMessage("O dataset \"clientes\" versão 1.0 é usado por alguma execução e não pode ser removido.");
+                .salvar(new ExecucaoDataset(execucao, dataset, PapelDataset.TREINO));
     }
 }

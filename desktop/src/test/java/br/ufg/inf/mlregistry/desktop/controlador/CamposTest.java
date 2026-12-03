@@ -38,7 +38,7 @@ class CamposTest {
 
     @Test
     void numeroInvalidoExplicaOFormato() {
-        for (String invalido : new String[] {"alto", "", "NaN", "Infinity", "1,000.5"}) {
+        for (String invalido : new String[] {"alto", "", "NaN", "Infinity", "1,000.5", "1e999", "-1e999"}) {
             assertThatThrownBy(() -> Campos.numero(invalido, "a métrica auc"))
                     .as(invalido)
                     .isInstanceOf(EntradaInvalidaException.class)
@@ -109,5 +109,17 @@ class CamposTest {
         assertThat(Campos.sumiu("projeto"))
                 .isInstanceOf(EntradaInvalidaException.class)
                 .hasMessage("Este projeto não existe mais, talvez tenha sido removido. Clique em Novo para cadastrar outro.");
+    }
+
+    @Test
+    void dataHoraSemMudancaNoTextoMantemOsSegundosGravados() {
+        LocalDateTime gravado = LocalDateTime.of(2026, 12, 3, 9, 15, 42);
+
+        assertThat(Campos.dataHoraOpcional("03/12/2026 09:15", "o início", gravado)).isEqualTo(gravado);
+        assertThat(Campos.dataHoraOpcional("03/12/2026 09:16", "o início", gravado))
+                .isEqualTo(LocalDateTime.of(2026, 12, 3, 9, 16));
+        assertThat(Campos.dataHoraOpcional("", "o início", gravado)).isNull();
+        assertThat(Campos.dataHoraOpcional("03/12/2026 09:15", "o início", null))
+                .isEqualTo(LocalDateTime.of(2026, 12, 3, 9, 15));
     }
 }

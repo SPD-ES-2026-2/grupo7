@@ -18,9 +18,13 @@ public class DatasetRepositorio extends Repositorio<Dataset, Long> {
     /**
      * @throws RegistroRepetidoException se o arquivo (hash) ou o par nome e versão já estiverem
      *                                   cadastrados em outro dataset; a mensagem diz qual dos dois
+     * @throws RegistroEmUsoException    se o hash mudar num dataset usado por alguma execução: a
+     *                                   execução continuaria apontando para o dataset, mas com
+     *                                   outros dados
      */
     @Override
     public Dataset salvar(Dataset dataset) {
+        conferirTrocaDeArquivo(dataset);
         try {
             return super.salvar(dataset);
         } catch (RegistroRepetidoException e) {
@@ -48,6 +52,27 @@ public class DatasetRepositorio extends Repositorio<Dataset, Long> {
         return super.listarTodos().stream()
                 .sorted(Comparator.comparing(Dataset::getNome).thenComparing(Dataset::getVersao))
                 .toList();
+    }
+
+    private void conferirTrocaDeArquivo(Dataset dataset) {
+        if (dataset.getId() == null) {
+            return;
+        }
+        buscarPorId(dataset.getId())
+                .filter(gravado -> !gravado.getHashSha256().equals(dataset.getHashSha256()))
+                .filter(gravado -> usadoPorExecucao(gravado.getId()))
+                .ifPresent(gravado -> {
+                    throw new RegistroEmUsoException(descrever(gravado)
+                            + " é usado por alguma execução e não pode trocar de arquivo."
+                            + " Cadastre o arquivo novo como outra versão.", null);
+                });
+    }
+
+    private boolean usadoPorExecucao(Long datasetId) {
+        return ler(em -> em.createQuery(
+                        "select count(v) from ExecucaoDataset v where v.dataset.id = :id", Long.class)
+                .setParameter("id", datasetId)
+                .getSingleResult()) > 0;
     }
 
     private String motivoDaRepeticao(Dataset dataset) {

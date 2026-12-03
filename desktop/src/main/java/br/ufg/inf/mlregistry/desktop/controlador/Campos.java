@@ -40,10 +40,12 @@ final class Campos {
     /** Aceita vírgula ou ponto como separador decimal. */
     static double numero(String texto, String campo) {
         String valor = texto == null ? "" : texto.strip();
-        if (!NUMERO.matcher(valor).matches()) {
+        // O padrão já recusa NaN; um expoente grande demais, como 1e999, vira infinito.
+        double numero = NUMERO.matcher(valor).matches() ? Double.parseDouble(valor.replace(',', '.')) : Double.NaN;
+        if (!Double.isFinite(numero)) {
             throw new EntradaInvalidaException(maiuscula(campo) + " precisa ser um número, como 0,91.");
         }
-        return Double.parseDouble(valor.replace(',', '.'));
+        return numero;
     }
 
     /** Inteiro maior ou igual a zero, ou nulo se o campo estiver em branco. */
@@ -74,6 +76,17 @@ final class Campos {
             throw new EntradaInvalidaException(
                     "Informe " + campo + " no formato dd/mm/aaaa hh:mm, como 03/12/2026 09:15.");
         }
+    }
+
+    /**
+     * Como {@link #dataHoraOpcional(String, String)}, mas devolve o valor gravado se o texto não
+     * mudou. Assim os segundos, que o formulário não mostra, não se perdem ao salvar.
+     */
+    static LocalDateTime dataHoraOpcional(String texto, String campo, LocalDateTime gravado) {
+        if (gravado != null && formatar(gravado).equals(opcional(texto))) {
+            return gravado;
+        }
+        return dataHoraOpcional(texto, campo);
     }
 
     /** Formata no mesmo formato aceito por {@link #dataHoraOpcional}; nulo vira texto vazio. */
