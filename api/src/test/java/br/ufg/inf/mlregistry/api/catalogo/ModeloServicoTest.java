@@ -111,6 +111,14 @@ class ModeloServicoTest {
     }
 
     @Test
+    void atualizarModeloInexistenteComONomeDeOutroDaNaoEncontrado() {
+        servico.criar(requisicao("churn"));
+
+        assertThatThrownBy(() -> servico.atualizar(ID_INEXISTENTE, requisicao("churn")))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
     void removeOModeloESuasVersoes() {
         String id = servico.criar(requisicao("churn")).id();
         versoes.save(Versao.nova(id, 1, "artefatos/churn.joblib", null, null, null, null, RelogioDeTeste.AGORA));

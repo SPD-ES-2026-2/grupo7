@@ -57,6 +57,9 @@ public class ModeloServico {
      * se uma versão for criada ao mesmo tempo.
      */
     public Modelo atualizar(String id, ModeloRequisicao dados) {
+        if (!modelos.existsById(id)) {
+            throw naoEncontrado(id);
+        }
         Optional<Modelo> outroComONome = modelos.findByNome(dados.nome()).filter(m -> !m.id().equals(id));
         if (outroComONome.isPresent()) {
             throw nomeRepetido(dados.nome());
@@ -74,13 +77,16 @@ public class ModeloServico {
         return atualizado;
     }
 
-    /** Remove o modelo e todas as suas versões (as versões primeiro, para não sobrar versão sem modelo). */
+    /**
+     * Remove o modelo e depois as suas versões. Nessa ordem, uma versão criada ao mesmo tempo não
+     * consegue mais número ({@link NumeracaoDeVersoes} não acha o modelo) e recebe 404.
+     */
     public void remover(String id) {
         if (!modelos.existsById(id)) {
             throw naoEncontrado(id);
         }
-        versoes.deleteByModeloId(id);
         modelos.deleteById(id);
+        versoes.deleteByModeloId(id);
     }
 
     static RecursoNaoEncontradoException naoEncontrado(String id) {
