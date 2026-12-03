@@ -15,4 +15,6 @@ public interface VersaoRepositorio extends MongoRepository<Versao, String> {
 
     /** Diz se a execução de origem já virou versão, para a API responder 409 antes de gastar um número. */
     boolean existsByOrigemInstalacaoIdAndOrigemExecucaoId(String instalacaoId, Long execucaoId);
+
+    void deleteByModeloId(String modeloId);
 }
