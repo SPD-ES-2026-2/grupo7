@@ -68,6 +68,11 @@ public class Promocao {
         this.criadaEm = Objects.requireNonNull(criadaEm, "criadaEm");
     }
 
+    /** Registra que algum assinante recebeu o evento. */
+    public void marcarEnviada() {
+        status = StatusPromocao.ENVIADO;
+    }
+
     public Long getId() {
         return id;
     }

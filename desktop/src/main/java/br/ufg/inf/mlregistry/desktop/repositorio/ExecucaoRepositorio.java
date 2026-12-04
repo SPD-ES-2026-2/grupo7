@@ -60,6 +60,19 @@ public class ExecucaoRepositorio extends Repositorio<Execucao, Long> {
         });
     }
 
+    /**
+     * @throws RegistroEmUsoException se a execução tiver sido promovida
+     */
+    @Override
+    public boolean remover(Long id) {
+        try {
+            return super.remover(id);
+        } catch (RegistroEmUsoException e) {
+            throw new RegistroEmUsoException(
+                    "A execução nº " + id + " foi promovida a versão do catálogo e não pode ser removida.", e);
+        }
+    }
+
     /** Lê a execução com os detalhes, na ordem em que foram gravados. */
     public Optional<DadosExecucao> dados(Long id) {
         return ler(em -> {
@@ -95,7 +108,7 @@ public class ExecucaoRepositorio extends Repositorio<Execucao, Long> {
         }
     }
 
-    private static <D> List<D> daExecucao(EntityManager em, Class<D> tipo, Execucao execucao) {
+    static <D> List<D> daExecucao(EntityManager em, Class<D> tipo, Execucao execucao) {
         return em.createQuery("select d from " + tipo.getSimpleName() + " d where d.execucao = :execucao order by d.id",
                         tipo)
                 .setParameter("execucao", execucao)

@@ -12,7 +12,6 @@ import br.ufg.inf.mlregistry.desktop.modelo.Experimento;
 import br.ufg.inf.mlregistry.desktop.modelo.Metrica;
 import br.ufg.inf.mlregistry.desktop.modelo.Parametro;
 import br.ufg.inf.mlregistry.desktop.modelo.Projeto;
-import br.ufg.inf.mlregistry.desktop.modelo.Promocao;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.AfterEach;
@@ -40,7 +39,6 @@ class RepositorioTest {
     private Repositorio<Metrica, Long> metricas;
     private Repositorio<Dataset, Long> datasets;
     private Repositorio<ExecucaoDataset, Long> vinculos;
-    private Repositorio<Promocao, Long> promocoes;
 
     @BeforeEach
     void abrir() {
@@ -52,7 +50,6 @@ class RepositorioTest {
         metricas = new Repositorio<>(banco, Metrica.class);
         datasets = new Repositorio<>(banco, Dataset.class);
         vinculos = new Repositorio<>(banco, ExecucaoDataset.class);
-        promocoes = new Repositorio<>(banco, Promocao.class);
     }
 
     @AfterEach
@@ -212,7 +209,6 @@ class RepositorioTest {
         metricas.salvar(new Metrica(execucao, "auc", 0.91));
         Dataset dataset = datasets.salvar(new Dataset("clientes", "2.1", "data/clientes.parquet", 10_000L, HASH_A));
         vinculos.salvar(new ExecucaoDataset(execucao, dataset, PapelDataset.TREINO));
-        promocoes.salvar(new Promocao(execucao, "evento-1", "{}", AGORA));
 
         projetos.remover(execucao.getExperimento().getProjeto().getId());
 
@@ -221,7 +217,6 @@ class RepositorioTest {
         assertThat(parametros.listarTodos()).isEmpty();
         assertThat(metricas.listarTodos()).isEmpty();
         assertThat(vinculos.listarTodos()).isEmpty();
-        assertThat(promocoes.listarTodos()).isEmpty();
         assertThat(datasets.listarTodos()).hasSize(1);
     }
 

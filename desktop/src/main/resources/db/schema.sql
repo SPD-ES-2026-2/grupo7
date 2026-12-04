@@ -71,9 +71,11 @@ CREATE TABLE IF NOT EXISTS execucao_dataset (
     UNIQUE (execucao_id, dataset_id, papel)
 );
 
+-- Uma execução promovida não pode ser apagada (RESTRICT), nem pela cascata do experimento ou do
+-- projeto: ela é a origem de uma versão no catálogo, e o evento guardado aqui serve para o reenvio.
 CREATE TABLE IF NOT EXISTS promocao (
     id                 INTEGER PRIMARY KEY AUTOINCREMENT,
-    execucao_id        INTEGER NOT NULL UNIQUE REFERENCES execucao (id) ON DELETE CASCADE,
+    execucao_id        INTEGER NOT NULL UNIQUE REFERENCES execucao (id) ON DELETE RESTRICT,
     evento_id          TEXT    NOT NULL UNIQUE,
     evento_json        TEXT    NOT NULL,
     status             TEXT    NOT NULL CHECK (status IN ('PENDENTE', 'ENVIADO')),
