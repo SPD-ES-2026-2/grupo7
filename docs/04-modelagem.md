@@ -1,10 +1,17 @@
 # 4. Modelagem
 
-> Rascunho da seção 4. Os diagramas UML (componentes, classes e sequência) são escritos em PlantUML: os fontes ficam em `docs/diagramas/*.puml` e as imagens `.svg` são geradas a partir deles com `plantuml -tsvg docs/diagramas/*.puml`. Os diagramas simples (modelo relacional e ciclo de estágio) ficam em Mermaid, que o GitHub renderiza direto no Markdown. As descrições serão completadas junto com a implementação.
+> Os diagramas UML (componentes, classes e sequência) são escritos em PlantUML: os fontes ficam em `docs/diagramas/*.puml`, e as imagens `.svg` são geradas a partir deles (seção 5.4). O modelo relacional e o ciclo de estágio ficam em Mermaid, que o GitHub renderiza direto no Markdown. A seção descreve o que está implementado na entrega parcial; o que só entra na entrega final está marcado como tal, com o número da tarefa da seção 3.4.
 
 ## 4.1 Diagrama de componentes
 
-O sistema tem quatro módulos Java e um script de apoio em Python. O módulo `comum` guarda o que os outros três compartilham: o enum de estágios com a regra de transição e o evento canônico.
+O sistema tem quatro módulos Java, num projeto Maven multi-módulo, e um gerador de dados em Python que entra na entrega final (F6).
+
+- **`comum`**: o que os outros três compartilham. O enum `Estagio` com a regra de transição, o evento canônico `EventoVersaoPromovida` com os enums `TarefaML` e `PapelDataset`, o nome do canal no Redis (`EventoVersaoPromovida.CANAL`) e a conversão do evento de e para JSON (`EventosJson`).
+- **`desktop`**: aplicativo JavaFX que guarda o histórico de experimentos de um cientista de dados num arquivo SQLite, por JPA com Hibernate. É também quem publica o evento de promoção no Redis, com o Lettuce.
+- **`api`**: API REST em Spring Boot que mantém o catálogo compartilhado de modelos, versões e datasets no MongoDB, com Spring Data MongoDB.
+- **`integrador`**: na entrega parcial, assina o canal `mlregistry.eventos` com o Lettuce, valida cada evento e o registra no log. Na entrega final, vira uma rota Apache Camel que chama a API (F1 a F5).
+
+O MongoDB e o Redis rodam no Docker Compose, com as portas presas ao `localhost`. No diagrama, as ligações tracejadas marcadas com "(final)" ainda não existem na entrega parcial.
 
 ![Diagrama de componentes](diagramas/componentes.svg)
 
@@ -12,7 +19,18 @@ Fonte: [diagramas/componentes.puml](diagramas/componentes.puml)
 
 ## 4.2 Modelo relacional (desktop, SQLite)
 
-O esquema é criado por um `schema.sql` escrito à mão, e o Hibernate apenas o valida (`hbm2ddl.auto=validate`). O motivo é que o SQLite não altera tabelas para acrescentar restrições, e o Hibernate cria chaves estrangeiras com `ALTER TABLE`. No `schema.sql`, as chaves estrangeiras ficam declaradas na própria tabela, com `ON DELETE CASCADE`, exceto `execucao_dataset.dataset_id`, que usa `ON DELETE RESTRICT`: um dataset usado por alguma execução não pode ser apagado. As chaves primárias usam `INTEGER PRIMARY KEY AUTOINCREMENT`, para que um identificador apagado nunca seja reaproveitado; nas entidades, os ids são `Long` mapeados como `INTEGER` com `@JdbcTypeCode`, porque é esse o tipo que o Hibernate encontra ao validar o esquema. O SQLite só aplica chaves estrangeiras com `foreign_keys` ligado na conexão, o que é configurado na URL JDBC. Restrições compostas: `experimento (projeto_id, nome)`, `parametro (execucao_id, chave)` e `metrica (execucao_id, chave)` são únicas.
+O esquema é criado por um `schema.sql` escrito à mão, que a classe `BancoSqlite` aplica ao abrir o banco, e o Hibernate apenas o valida (`hbm2ddl.auto=validate`). O motivo é que o SQLite não altera tabelas para acrescentar restrições, e o Hibernate cria chaves estrangeiras com `ALTER TABLE`. Por isso, no `schema.sql`, as chaves estrangeiras ficam declaradas na própria tabela.
+
+Quase todas as chaves estrangeiras usam `ON DELETE CASCADE`: apagar um projeto apaga seus experimentos, e apagar uma execução apaga seus parâmetros, métricas e vínculos com datasets. Duas usam `ON DELETE RESTRICT`:
+
+- **`execucao_dataset.dataset_id`**: um dataset usado por alguma execução não pode ser apagado, para que a execução não perca a referência aos dados com que foi treinada.
+- **`promocao.execucao_id`**: uma execução promovida não pode ser apagada, nem pela cascata do experimento ou do projeto. Ela é a origem de uma versão no catálogo, e o evento guardado em `promocao` serve para o reenvio.
+
+As chaves primárias usam `INTEGER PRIMARY KEY AUTOINCREMENT`, para que um identificador apagado nunca seja reaproveitado. Nas entidades, os ids são `Long` mapeados como `INTEGER` com `@JdbcTypeCode`, porque é esse o tipo que o Hibernate encontra ao validar o esquema. Já `dataset.num_linhas` é `BIGINT`: no SQLite as duas têm a mesma afinidade (inteiro de 64 bits), mas o Hibernate só valida um `Long` contra `BIGINT`, e o `@JdbcTypeCode(INTEGER)` truncaria contagens acima de 2³¹. As datas são gravadas como texto ISO-8601, por um conversor JPA.
+
+O SQLite só aplica chaves estrangeiras com `foreign_keys` ligado em cada conexão, o que é feito na URL JDBC (`?foreign_keys=on`).
+
+Restrições de unicidade: `projeto.nome`, `experimento (projeto_id, nome)`, `parametro (execucao_id, chave)`, `metrica (execucao_id, chave)`, `dataset (nome, versao)`, `dataset.hash_sha256`, `execucao_dataset (execucao_id, dataset_id, papel)`, `promocao.execucao_id` e `promocao.evento_id`. As colunas `execucao_dataset.papel` e `promocao.status` têm `CHECK` com os valores permitidos.
 
 ```mermaid
 erDiagram
@@ -36,13 +54,13 @@ erDiagram
     }
     experimento {
         INTEGER id PK
-        INTEGER projeto_id FK
-        TEXT nome
+        INTEGER projeto_id FK "CASCADE"
+        TEXT nome "único no projeto"
         TEXT descricao
     }
     execucao {
         INTEGER id PK
-        INTEGER experimento_id FK
+        INTEGER experimento_id FK "CASCADE"
         TEXT algoritmo
         TEXT status
         TEXT inicio "ISO-8601"
@@ -51,33 +69,33 @@ erDiagram
     }
     parametro {
         INTEGER id PK
-        INTEGER execucao_id FK
-        TEXT chave
+        INTEGER execucao_id FK "CASCADE"
+        TEXT chave "única na execução"
         TEXT valor
     }
     metrica {
         INTEGER id PK
-        INTEGER execucao_id FK
-        TEXT chave
+        INTEGER execucao_id FK "CASCADE"
+        TEXT chave "única na execução"
         REAL valor
     }
     dataset {
         INTEGER id PK
-        TEXT nome
+        TEXT nome "único junto com versao"
         TEXT versao
         TEXT caminho
-        INTEGER num_linhas
+        BIGINT num_linhas "opcional"
         TEXT hash_sha256 UK
     }
     execucao_dataset {
         INTEGER id PK
-        INTEGER execucao_id FK
-        INTEGER dataset_id FK
+        INTEGER execucao_id FK "CASCADE"
+        INTEGER dataset_id FK "RESTRICT"
         TEXT papel "TREINO, VALIDACAO ou TESTE"
     }
     promocao {
         INTEGER id PK
-        INTEGER execucao_id FK, UK
+        INTEGER execucao_id FK, UK "RESTRICT"
         TEXT evento_id UK
         TEXT evento_json "evento completo, para reenvio"
         TEXT status "PENDENTE ou ENVIADO"
@@ -88,7 +106,8 @@ erDiagram
 ```
 
 - `instalacao` tem uma única linha, criada na primeira execução do desktop. O UUID dela distingue as execuções de desktops diferentes, já que o número da execução só é único dentro de cada arquivo SQLite.
-- O *hash* SHA-256 de cada dataset é calculado pelo próprio desktop, com `MessageDigest`, ao cadastrar o arquivo. O manifesto do gerador informa só o número de linhas.
+- O *hash* SHA-256 de cada dataset é calculado pelo próprio desktop, com `MessageDigest`, quando o usuário escolhe o arquivo, numa thread à parte para não travar a tela. O número de linhas é opcional no cadastro; o manifesto do gerador (F6) informa só esse número.
+- Como o esquema usa `CREATE TABLE IF NOT EXISTS`, uma restrição nova só vale para bancos criados depois dela. O projeto não usa ferramenta de migração: durante o desenvolvimento, basta apagar `~/.mlregistry/mlregistry.db`.
 
 As mesmas tabelas, vistas como entidades JPA:
 
@@ -96,7 +115,11 @@ As mesmas tabelas, vistas como entidades JPA:
 
 Fonte: [diagramas/classes-desktop.puml](diagramas/classes-desktop.puml)
 
-A tabela `promocao` guarda o evento completo antes da publicação no Redis. A promoção só passa para `ENVIADO` quando o `PUBLISH` informa que ao menos um assinante recebeu a mensagem. Se o integrador estiver fora do ar, a promoção fica `PENDENTE`, e a entrega final reenvia o mesmo evento, com o mesmo `eventoId`. Isso contorna o fato de o Redis Pub/Sub não guardar mensagens.
+As associações são mapeadas num sentido só, do lado da tabela que tem a chave estrangeira (`@ManyToOne`, e `@OneToOne` em `Promocao`). As listas no sentido contrário, como as execuções de um experimento, são consultas dos repositórios, e não coleções nas entidades.
+
+O acesso ao banco fica no pacote `repositorio`. Um `Repositorio<T, ID>` genérico faz a busca, a listagem, a gravação e a remoção, cada uma na sua transação, e traduz as violações de restrição do SQLite (`UNIQUE constraint failed` e `FOREIGN KEY constraint failed`) em exceções com mensagens para a tela, como nome repetido, referência inexistente e registro em uso. Os repositórios de cada tabela acrescentam as consultas e regras próprias, como a remoção recusada de uma execução promovida.
+
+A tabela `promocao` é a caixa de saída do desktop. Ao promover uma execução, o desktop monta o evento com os dados gravados dela e o guarda como `PENDENTE`, com o JSON completo, numa transação só. Depois publica esse JSON no Redis. A promoção só passa para `ENVIADO` quando o `PUBLISH` informa que ao menos um assinante recebeu a mensagem. Se nenhum integrador estiver ouvindo, ou se o Redis não responder, ela fica `PENDENTE`, e a entrega final reenvia o mesmo evento, com o mesmo `eventoId` (F4). Isso contorna o fato de o Redis Pub/Sub não guardar mensagens. As colunas `versao_id_catalogo` e `estagio_catalogo` ficam vazias até a entrega final, quando o integrador devolve o resultado ao desktop (F5).
 
 ## 4.3 Modelo de documentos (catálogo, MongoDB)
 
@@ -108,7 +131,12 @@ Fonte: [diagramas/classes-catalogo.puml](diagramas/classes-catalogo.puml)
 
 Índices únicos: `modelos.nome`, `versoes (modeloId, numero)`, `versoes (origem.instalacaoId, origem.execucaoId)`, `datasets (nome, versao)` e `datasets.hashSha256`. O índice da origem é parcial (só vale para documentos que têm origem), porque uma versão cadastrada direto pela API não tem execução de origem. O Spring Data MongoDB não cria índices sozinho por padrão, então a API os cria na inicialização, com `IndexOperations`.
 
-O número da versão é gerado pela API, incrementando `modelos.ultimaVersao` de forma atômica. Antes de incrementar, a API verifica se a origem já está registrada e, nesse caso, responde 409 sem gastar um número.
+O número da versão é gerado pela API, incrementando `modelos.ultimaVersao` de forma atômica (`findAndModify` com `$inc`). Antes de incrementar, a API verifica se a origem já está registrada e se todos os datasets informados existem. Se a origem já existe, responde 409; se falta um dataset, 404. Nos dois casos, nenhum número é gasto.
+
+- **Datasets da versão:** na criação, cada dataset é informado pelo *hash* e pelo papel. A API encontra o dataset no catálogo e embute uma cópia (`DatasetRef`) na versão.
+- **Alteração simultânea:** cada versão tem o campo `revisao`, com `@Version` do Spring Data. Se duas requisições mudarem o estágio da mesma versão ao mesmo tempo, a segunda recebe 409, em vez de sobrescrever a primeira.
+- **Remoção:** remover um modelo remove também as versões dele. O modelo sai primeiro, para que uma versão criada no mesmo instante não consiga mais número.
+- **Chaves com ponto:** chaves como `learning.rate` em `parametros` e `metricasResumo` são gravadas como vieram. O MongoDB aceita pontos em nomes de campo desde a versão 5.0, mas o Spring Data recusa a gravação por padrão; a API liga a opção que preserva as chaves.
 
 ## 4.4 Modelo canônico do evento
 
@@ -148,11 +176,16 @@ O desktop publica um evento por promoção no canal `mlregistry.eventos`. O form
 - `(instalacaoId, execucaoId)` é a chave natural: a mesma execução nunca gera duas versões, mesmo que o evento seja reenviado.
 - `eventoId` identifica o evento e se repete no reenvio, porque o desktop reenvia o JSON guardado em `promocao`.
 - `versaoEsquema` permite evoluir o formato sem quebrar o integrador.
-- Os dados de cada dataset bastam para o integrador encontrá-lo no catálogo pelo *hash* ou cadastrá-lo, se ainda não existir.
+- `modeloNome` e `tarefa` não ficam gravados na execução: o usuário os informa na janela de promoção.
+- Os dados de cada dataset bastam para o integrador encontrá-lo no catálogo pelo *hash* ou cadastrá-lo, se ainda não existir. `numLinhas` pode ser `null`, porque o número de linhas é opcional no cadastro do desktop.
+
+O evento é um `record` do módulo `comum`, e a conversão de e para JSON fica em `EventosJson`, com Jackson e datas em ISO-8601. Campos desconhecidos são ignorados, para que um evento com campos novos não quebre um integrador antigo. Um JSON inválido, ou o literal `null`, vira `EventoInvalidoException`.
+
+O integrador da entrega parcial confere o `tipo` e a `versaoEsquema` de cada mensagem. Tipo desconhecido, versão de esquema diferente de 1 ou JSON inválido viram um aviso no log, e a assinatura continua. Um evento válido é registrado no log com o `eventoId`, a execução, a instalação, o modelo e a contagem de parâmetros, métricas e datasets.
 
 ## 4.5 Ciclo de estágio de uma versão
 
-A regra fica no enum `Estagio` do módulo `comum`, usada pela API. Qualquer transição fora do diagrama devolve HTTP 422.
+A regra fica no enum `Estagio` do módulo `comum`, no método `podeIrPara`, e é usada pela API. Qualquer transição fora do diagrama devolve HTTP 422, com os destinos permitidos a partir do estágio atual na mensagem.
 
 ```mermaid
 stateDiagram-v2
@@ -167,7 +200,9 @@ stateDiagram-v2
 
 ## 4.6 Sequência: promoção de uma execução
 
-Na entrega parcial, o fluxo vai até o integrador validar o evento e registrá-lo no log. Os passos seguintes (datasets, modelo, versão, retorno ao desktop e fila de erros) entram na entrega final.
+Na entrega parcial, o fluxo vai até o integrador validar o evento e registrá-lo no log. O diagrama separa, com a faixa "Entrega final", os passos que entram depois: datasets, modelo, versão, retorno ao desktop e fila de erros.
+
+Do lado do desktop, o usuário escolhe a execução na aba de execuções e clica em **Promover…**. Uma janela pede o nome do modelo e a tarefa. A publicação roda numa thread à parte, com esperas curtas (2 s para conectar e 3 s por comando), para que um Redis travado não congele a tela. O resultado aparece na coluna **Promoção** da tabela, como Pendente ou Enviada.
 
 ![Sequência da promoção de uma execução](diagramas/sequencia-promocao.svg)
 
@@ -175,14 +210,20 @@ Fonte: [diagramas/sequencia-promocao.puml](diagramas/sequencia-promocao.puml)
 
 ## 4.7 Endpoints da API
 
+A API atende em `http://localhost:8080`. As criações respondem 201, com o cabeçalho `Location` em modelos e versões, que têm consulta por id; a remoção responde 204. Os erros vêm em `application/problem+json` (RFC 9457). Nos erros de validação, a propriedade `campos` traz a mensagem de cada campo inválido. Um corpo que não é JSON válido também devolve 400.
+
 | Método | Caminho | Uso | Respostas de erro |
 |---|---|---|---|
 | GET | `/modelos?nome=` | Lista modelos, com filtro opcional por nome | — |
 | POST | `/modelos` | Cria um modelo | 400, 409 (nome repetido) |
-| GET, PUT, DELETE | `/modelos/{id}` | Consulta, altera ou remove um modelo | 400, 404 |
-| GET | `/modelos/{id}/versoes?estagio=` | Lista as versões de um modelo, com filtro opcional por estágio | 404 |
-| POST | `/modelos/{id}/versoes` | Cria uma versão em NENHUM; aceita a origem opcional | 400, 404, 409 (origem já registrada) |
+| GET | `/modelos/{id}` | Consulta um modelo | 404 |
+| PUT | `/modelos/{id}` | Altera nome, tarefa, descrição e projeto de um modelo | 400, 404, 409 (nome de outro modelo) |
+| DELETE | `/modelos/{id}` | Remove um modelo e todas as suas versões | 404 |
+| GET | `/modelos/{id}/versoes?estagio=` | Lista as versões de um modelo, em ordem de número, com filtro opcional por estágio | 400 (estágio desconhecido), 404 |
+| POST | `/modelos/{id}/versoes` | Cria uma versão em NENHUM; aceita a origem opcional | 400, 404 (modelo ou dataset não cadastrado), 409 (origem já registrada) |
 | GET | `/versoes/{id}` | Consulta uma versão | 404 |
-| PATCH | `/versoes/{id}/estagio` | Muda o estágio de uma versão | 400, 404, 422 (transição inválida) |
+| PATCH | `/versoes/{id}/estagio` | Muda o estágio de uma versão | 400, 404, 409 (alteração simultânea), 422 (transição inválida) |
 | GET | `/datasets?hashSha256=` | Lista datasets, com filtro opcional por *hash* | — |
 | POST | `/datasets` | Cadastra um dataset | 400, 409 (nome e versão ou *hash* repetidos) |
+
+A especificação OpenAPI e o Swagger UI estão descritos na seção 5.3.

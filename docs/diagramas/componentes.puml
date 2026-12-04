@@ -4,29 +4,29 @@ title MLRegistry - diagrama de componentes
 skinparam componentStyle uml2
 
 package "Máquina do cientista de dados" {
-  [gerador-dados\n(Python)] as GER
+  [gerador-dados\n(Python, final)] as GER
   artifact "arquivos .parquet\n+ manifesto.json" as PQ
   [desktop\n(JavaFX + JPA)] as DESK
   database "SQLite" as SQL
 }
 
 package "Docker Compose" {
-  queue "Redis\nmlregistry.eventos\nmlregistry.retorno\nmlregistry.dlq" as RED
+  queue "Redis\nmlregistry.eventos\nmlregistry.retorno (final)\nmlregistry.dlq (final)" as RED
   database "MongoDB" as MON
 }
 
-[integrador\n(Lettuce, depois Apache Camel)] as INT
+[integrador\n(Lettuce; Apache Camel na final)] as INT
 [api\n(Spring Boot + Spring Data MongoDB)] as API
-[comum\n(Estagio e evento canônico)] as COM
+[comum\n(Estagio, evento canônico\ne EventosJson)] as COM
 interface "REST\n/modelos, /versoes, /datasets" as REST
 
-GER --> PQ : gera
-DESK ..> PQ : calcula SHA-256 e lê linhas do manifesto
+GER ..> PQ : gera (final)
+DESK --> PQ : calcula o SHA-256 do arquivo
 DESK --> SQL : JPA / Hibernate
-DESK --> RED : PUBLISH eventos
+DESK --> RED : PUBLISH eventos (Lettuce)
 RED ..> DESK : retorno (final)
 INT --> RED : SUBSCRIBE eventos
-INT --> REST : registra datasets e versões
+INT ..> REST : registra datasets e versões (final)
 API - REST
 API --> MON : Spring Data MongoDB
 DESK ..> COM

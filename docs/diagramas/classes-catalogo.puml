@@ -47,6 +47,7 @@ class Versao <<coleção versoes>> {
   datasets : List<DatasetRef>
   origem : Origem
   criadaEm : Instant
+  revisao : Long
 }
 
 class DatasetRef <<embutido>> {
@@ -85,5 +86,7 @@ note bottom of Versao
   parcial, (origem.instalacaoId, origem.execucaoId).
   O número vem de modelos.ultimaVersao,
   incrementado de forma atômica pela API.
+  revisao (@Version) barra a alteração
+  simultânea da mesma versão (409).
 end note
 @enduml
