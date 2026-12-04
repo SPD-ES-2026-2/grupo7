@@ -31,3 +31,4 @@ O desktop grava em `~/.mlregistry/mlregistry.db`. Para usar outro arquivo: `mvn 
 | 4. Modelagem (diagramas) | [docs/04-modelagem.md](docs/04-modelagem.md) |
 | 5. Documentação do código e da API | [docs/05-documentacao.md](docs/05-documentacao.md) |
 | 6. Testes | [docs/06-testes.md](docs/06-testes.md) |
+| Relatório individual | [docs/pavincius.md](docs/pavincius.md) |
