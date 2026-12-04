@@ -17,6 +17,8 @@
     <properties>
         <!-- Arquivo do banco usado por "mvn javafx:run"; pode ser trocado com -Dmlregistry.db=... -->
         <mlregistry.db>${user.home}/.mlregistry/mlregistry.db</mlregistry.db>
+        <!-- Redis em que o desktop publica as promoções; pode ser trocado com -Dmlregistry.redis=... -->
+        <mlregistry.redis>redis://localhost:6379</mlregistry.redis>
     </properties>
 
     <dependencies>
@@ -76,6 +78,7 @@
                     <mainClass>br.ufg.inf.mlregistry.desktop.Launcher</mainClass>
                     <options>
                         <option>-Dmlregistry.db=${mlregistry.db}</option>
+                        <option>-Dmlregistry.redis=${mlregistry.redis}</option>
                     </options>
                 </configuration>
             </plugin>

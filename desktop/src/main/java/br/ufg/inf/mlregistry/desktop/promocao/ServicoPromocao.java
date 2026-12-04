@@ -2,8 +2,10 @@ package br.ufg.inf.mlregistry.desktop.promocao;
 
 import br.ufg.inf.mlregistry.comum.TarefaML;
 import br.ufg.inf.mlregistry.desktop.modelo.Promocao;
+import br.ufg.inf.mlregistry.desktop.modelo.StatusPromocao;
 import br.ufg.inf.mlregistry.desktop.promocao.ResultadoPromocao.Entrega;
 import br.ufg.inf.mlregistry.desktop.repositorio.PromocaoRepositorio;
+import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -44,5 +46,10 @@ public class ServicoPromocao {
         }
         promocoes.marcarEnviada(promocao.getId());
         return new ResultadoPromocao(execucaoId, Entrega.ENTREGUE, assinantes);
+    }
+
+    /** Situação da promoção de cada execução promovida, pelo id da execução. */
+    public Map<Long, StatusPromocao> situacaoPorExecucao() {
+        return promocoes.situacaoPorExecucao();
     }
 }

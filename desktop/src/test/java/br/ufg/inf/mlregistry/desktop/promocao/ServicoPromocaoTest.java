@@ -59,11 +59,12 @@ class ServicoPromocaoTest {
 
     @Test
     void comAssinanteAPromocaoViraEnviada() {
-        ResultadoPromocao resultado = servicoQueEntregaA(1).promover(execucaoId, "churn-classifier",
-                TarefaML.CLASSIFICACAO);
+        ServicoPromocao servico = servicoQueEntregaA(1);
+
+        ResultadoPromocao resultado = servico.promover(execucaoId, "churn-classifier", TarefaML.CLASSIFICACAO);
 
         assertThat(resultado.entrega()).isEqualTo(Entrega.ENTREGUE);
-        assertThat(promocoes.situacaoPorExecucao()).containsEntry(execucaoId, StatusPromocao.ENVIADO);
+        assertThat(servico.situacaoPorExecucao()).containsEntry(execucaoId, StatusPromocao.ENVIADO);
         assertThat(publicados).containsExactly(promocoes.listarTodos().getFirst().getEventoJson());
         assertThat(resultado.mensagem())
                 .isEqualTo("Execução nº " + execucaoId + " promovida. O evento chegou a 1 assinante.");
