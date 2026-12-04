@@ -1,15 +1,10 @@
 package br.ufg.inf.mlregistry.desktop.controlador;
 
 import br.ufg.inf.mlregistry.desktop.modelo.Projeto;
-import br.ufg.inf.mlregistry.desktop.repositorio.NomeRepetidoException;
 import br.ufg.inf.mlregistry.desktop.repositorio.ProjetoRepositorio;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import javafx.beans.property.ReadOnlyStringWrapper;
-import javafx.collections.FXCollections;
+import java.util.Objects;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -17,15 +12,15 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 
 /**
- * Controlador da tela de projetos: lista os projetos e cadastra novos.
+ * Aba de projetos: lista, cadastra, altera e remove.
  */
 public class ProjetoControlador {
 
-    private static final Logger LOG = Logger.getLogger(ProjetoControlador.class.getName());
-    private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
     private final ProjetoRepositorio repositorio;
     private final Clock relogio;
+
+    /** Id do registro mostrado no formulário; nulo quando o formulário é de um cadastro novo. */
+    private Long emEdicao;
 
     @FXML
     private TableView<Projeto> tabela;
@@ -49,45 +44,70 @@ public class ProjetoControlador {
 
     @FXML
     void initialize() {
-        colunaNome.setCellValueFactory(linha -> new ReadOnlyStringWrapper(linha.getValue().getNome()));
-        colunaDescricao.setCellValueFactory(linha -> new ReadOnlyStringWrapper(linha.getValue().getDescricao()));
-        colunaCriadoEm.setCellValueFactory(
-                linha -> new ReadOnlyStringWrapper(linha.getValue().getCriadoEm().format(FORMATO_DATA)));
+        Telas.coluna(colunaNome, Projeto::getNome);
+        Telas.coluna(colunaDescricao, Projeto::getDescricao);
+        Telas.coluna(colunaCriadoEm, projeto -> Campos.formatar(projeto.getCriadoEm()));
+        tabela.getSelectionModel().selectedItemProperty().addListener((obs, antes, escolhido) -> {
+            if (escolhido != null && !Objects.equals(escolhido.getId(), emEdicao)) {
+                emEdicao = escolhido.getId();
+                campoNome.setText(escolhido.getNome());
+                campoDescricao.setText(escolhido.getDescricao());
+            }
+        });
         recarregar();
+    }
+
+    void recarregar() {
+        Telas.trocarItens(tabela, repositorio.listarTodos(), Projeto::getId);
+    }
+
+    @FXML
+    void novo() {
+        emEdicao = null;
+        tabela.getSelectionModel().clearSelection();
+        campoNome.clear();
+        campoDescricao.clear();
+        mensagem.setText("");
+        campoNome.requestFocus();
     }
 
     @FXML
     void salvar() {
-        String nome = textoOuVazio(campoNome);
-        if (nome.isEmpty()) {
-            mostrar("Informe o nome do projeto.", true);
+        boolean salvo = Telas.tentar(mensagem, "salvar o projeto", () -> {
+            String nome = Campos.obrigatorio(campoNome.getText(), "o nome do projeto");
+            String descricao = Campos.opcional(campoDescricao.getText());
+            if (emEdicao == null) {
+                repositorio.salvar(new Projeto(nome, descricao, LocalDateTime.now(relogio)));
+            } else {
+                // Altera uma cópia lida agora, para não mexer na linha da tabela se a gravação falhar.
+                Projeto projeto = repositorio.buscarPorId(emEdicao).orElseThrow(() -> Campos.sumiu("projeto"));
+                projeto.alterar(nome, descricao);
+                repositorio.salvar(projeto);
+            }
+        });
+        if (salvo) {
+            String nome = campoNome.getText().strip();
+            novo();
+            recarregar();
+            Telas.sucesso(mensagem, "Projeto \"" + nome + "\" salvo.");
+        }
+    }
+
+    @FXML
+    void remover() {
+        Projeto escolhido = tabela.getSelectionModel().getSelectedItem();
+        if (escolhido == null) {
+            Telas.erro(mensagem, "Escolha na tabela o projeto que quer remover.");
             return;
         }
-        String descricao = textoOuVazio(campoDescricao);
-        try {
-            repositorio.salvar(new Projeto(nome, descricao.isEmpty() ? null : descricao, LocalDateTime.now(relogio)));
-            campoNome.clear();
-            campoDescricao.clear();
-            mostrar("Projeto \"" + nome + "\" salvo.", false);
-            recarregar();
-        } catch (NomeRepetidoException e) {
-            mostrar(e.getMessage(), true);
-        } catch (RuntimeException e) {
-            LOG.log(Level.SEVERE, "Falha ao salvar o projeto " + nome, e);
-            mostrar("Não foi possível salvar o projeto. Veja o log para detalhes.", true);
+        if (!Telas.confirmar("Remover o projeto \"" + escolhido.getNome() + "\"?",
+                "Os experimentos e as execuções do projeto também serão apagados.")) {
+            return;
         }
-    }
-
-    private void recarregar() {
-        tabela.setItems(FXCollections.observableArrayList(repositorio.listarTodos()));
-    }
-
-    private void mostrar(String texto, boolean erro) {
-        mensagem.setText(texto);
-        mensagem.setStyle(erro ? "-fx-text-fill: #b3261e;" : "-fx-text-fill: #1e6b34;");
-    }
-
-    private static String textoOuVazio(TextField campo) {
-        return campo.getText() == null ? "" : campo.getText().strip();
+        if (Telas.tentar(mensagem, "remover o projeto", () -> repositorio.remover(escolhido.getId()))) {
+            novo();
+            recarregar();
+            Telas.sucesso(mensagem, "Projeto \"" + escolhido.getNome() + "\" removido.");
+        }
     }
 }

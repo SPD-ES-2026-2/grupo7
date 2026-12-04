@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<SplitPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="br.ufg.inf.mlregistry.desktop.controlador.ExecucaoControlador"
+           dividerPositions="0.52">
+    <padding>
+        <Insets top="12" right="12" bottom="12" left="12"/>
+    </padding>
+
+    <TableView fx:id="tabela">
+        <columns>
+            <TableColumn fx:id="colunaNumero" text="Nº" prefWidth="50"/>
+            <TableColumn fx:id="colunaExperimento" text="Projeto / experimento" prefWidth="180"/>
+            <TableColumn fx:id="colunaAlgoritmo" text="Algoritmo" prefWidth="110"/>
+            <TableColumn fx:id="colunaStatus" text="Status" prefWidth="100"/>
+            <TableColumn fx:id="colunaInicio" text="Início" prefWidth="120"/>
+            <TableColumn fx:id="colunaFim" text="Fim" prefWidth="120"/>
+        </columns>
+        <placeholder>
+            <Label text="Nenhuma execução cadastrada."/>
+        </placeholder>
+    </TableView>
+
+    <ScrollPane fitToWidth="true">
+        <VBox spacing="8">
+            <padding>
+                <Insets top="4" right="12" bottom="4" left="12"/>
+            </padding>
+
+            <GridPane hgap="8" vgap="8">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="80"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+                <Label text="Experimento" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="campoExperimento" maxWidth="Infinity" promptText="Projeto / experimento"
+                          GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="Algoritmo" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <TextField fx:id="campoAlgoritmo" promptText="xgboost" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="Status" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="campoStatus" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <Label text="Início" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                <TextField fx:id="campoInicio" promptText="dd/mm/aaaa hh:mm (opcional)"
+                           GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                <Label text="Fim" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                <TextField fx:id="campoFim" promptText="dd/mm/aaaa hh:mm (opcional)"
+                           GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                <Label text="Artefato" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                <TextField fx:id="campoArtefato" promptText="Caminho ou URI do modelo treinado (opcional)"
+                           GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+            </GridPane>
+
+            <Label text="Parâmetros" style="-fx-font-weight: bold;"/>
+            <TableView fx:id="tabelaParametros" prefHeight="110">
+                <columns>
+                    <TableColumn fx:id="colunaParametroNome" text="Nome" prefWidth="180"/>
+                    <TableColumn fx:id="colunaParametroValor" text="Valor" prefWidth="180"/>
+                </columns>
+                <placeholder>
+                    <Label text="Nenhum parâmetro."/>
+                </placeholder>
+            </TableView>
+            <HBox spacing="8">
+                <TextField fx:id="campoParametroNome" onAction="#adicionarParametro" promptText="Nome (repetido troca o valor)" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoParametroValor" onAction="#adicionarParametro" promptText="Valor" HBox.hgrow="ALWAYS"/>
+                <Button text="Adicionar" onAction="#adicionarParametro"/>
+                <Button text="Remover" onAction="#removerParametro"/>
+            </HBox>
+
+            <Label text="Métricas" style="-fx-font-weight: bold;"/>
+            <TableView fx:id="tabelaMetricas" prefHeight="110">
+                <columns>
+                    <TableColumn fx:id="colunaMetricaNome" text="Nome" prefWidth="180"/>
+                    <TableColumn fx:id="colunaMetricaValor" text="Valor" prefWidth="180"/>
+                </columns>
+                <placeholder>
+                    <Label text="Nenhuma métrica."/>
+                </placeholder>
+            </TableView>
+            <HBox spacing="8">
+                <TextField fx:id="campoMetricaNome" onAction="#adicionarMetrica" promptText="Nome (repetido troca o valor)" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoMetricaValor" onAction="#adicionarMetrica" promptText="Valor, como 0,91" HBox.hgrow="ALWAYS"/>
+                <Button text="Adicionar" onAction="#adicionarMetrica"/>
+                <Button text="Remover" onAction="#removerMetrica"/>
+            </HBox>
+
+            <Label text="Datasets usados" style="-fx-font-weight: bold;"/>
+            <TableView fx:id="tabelaDatasets" prefHeight="100">
+                <columns>
+                    <TableColumn fx:id="colunaDatasetNome" text="Dataset" prefWidth="240"/>
+                    <TableColumn fx:id="colunaDatasetPapel" text="Papel" prefWidth="120"/>
+                </columns>
+                <placeholder>
+                    <Label text="Nenhum dataset."/>
+                </placeholder>
+            </TableView>
+            <HBox spacing="8">
+                <ComboBox fx:id="campoDataset" promptText="Dataset" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                <ComboBox fx:id="campoPapel" prefWidth="120"/>
+                <Button text="Adicionar" onAction="#adicionarDataset"/>
+                <Button text="Remover" onAction="#removerDataset"/>
+            </HBox>
+
+            <HBox spacing="8">
+                <padding>
+                    <Insets top="8"/>
+                </padding>
+                <Button text="Novo" onAction="#novo"/>
+                <Button text="Salvar" defaultButton="true" onAction="#salvar"/>
+                <Button text="Remover execução" onAction="#remover"/>
+            </HBox>
+            <Label fx:id="mensagem" wrapText="true"/>
+        </VBox>
+    </ScrollPane>
+</SplitPane>

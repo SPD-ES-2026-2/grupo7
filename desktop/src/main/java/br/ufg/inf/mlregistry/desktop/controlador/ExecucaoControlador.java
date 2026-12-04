@@ -1,0 +1,331 @@
+package br.ufg.inf.mlregistry.desktop.controlador;
+
+import br.ufg.inf.mlregistry.comum.PapelDataset;
+import br.ufg.inf.mlregistry.desktop.controlador.TabelaChaveValor.Item;
+import br.ufg.inf.mlregistry.desktop.modelo.Dataset;
+import br.ufg.inf.mlregistry.desktop.modelo.Execucao;
+import br.ufg.inf.mlregistry.desktop.modelo.Experimento;
+import br.ufg.inf.mlregistry.desktop.repositorio.DadosExecucao;
+import br.ufg.inf.mlregistry.desktop.repositorio.DatasetRepositorio;
+import br.ufg.inf.mlregistry.desktop.repositorio.ExecucaoRepositorio;
+import br.ufg.inf.mlregistry.desktop.repositorio.ExperimentoRepositorio;
+import br.ufg.inf.mlregistry.desktop.repositorio.UsoDeDataset;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+
+/**
+ * Aba de execuções: lista, cadastra, altera e remove. O formulário tem tabelas de parâmetros,
+ * métricas e datasets usados, gravadas junto com a execução.
+ */
+public class ExecucaoControlador {
+
+    private static final Map<String, String> STATUS = Map.of(
+            "EM_ANDAMENTO", "Em andamento", "CONCLUIDA", "Concluída", "FALHOU", "Falhou");
+    private static final List<String> ORDEM_DOS_STATUS = List.of("EM_ANDAMENTO", "CONCLUIDA", "FALHOU");
+    private static final Map<PapelDataset, String> PAPEIS = Map.of(
+            PapelDataset.TREINO, "Treino", PapelDataset.VALIDACAO, "Validação", PapelDataset.TESTE, "Teste");
+
+    private final ExecucaoRepositorio execucoes;
+    private final ExperimentoRepositorio experimentos;
+    private final DatasetRepositorio datasets;
+
+    /** Id da execução mostrada no formulário; nulo quando o formulário é de uma execução nova. */
+    private Long emEdicao;
+    /** Início e fim como estão no banco, com os segundos que o formulário não mostra. */
+    private LocalDateTime inicioGravado;
+    private LocalDateTime fimGravado;
+    private Map<Long, Dataset> datasetsPorId = Map.of();
+    private TabelaChaveValor<String> parametros;
+    private TabelaChaveValor<Double> metricas;
+
+    @FXML
+    private TableView<Execucao> tabela;
+    @FXML
+    private TableColumn<Execucao, String> colunaNumero;
+    @FXML
+    private TableColumn<Execucao, String> colunaExperimento;
+    @FXML
+    private TableColumn<Execucao, String> colunaAlgoritmo;
+    @FXML
+    private TableColumn<Execucao, String> colunaStatus;
+    @FXML
+    private TableColumn<Execucao, String> colunaInicio;
+    @FXML
+    private TableColumn<Execucao, String> colunaFim;
+    @FXML
+    private ComboBox<Experimento> campoExperimento;
+    @FXML
+    private TextField campoAlgoritmo;
+    @FXML
+    private ComboBox<String> campoStatus;
+    @FXML
+    private TextField campoInicio;
+    @FXML
+    private TextField campoFim;
+    @FXML
+    private TextField campoArtefato;
+    @FXML
+    private TableView<Item<String>> tabelaParametros;
+    @FXML
+    private TableColumn<Item<String>, String> colunaParametroNome;
+    @FXML
+    private TableColumn<Item<String>, String> colunaParametroValor;
+    @FXML
+    private TextField campoParametroNome;
+    @FXML
+    private TextField campoParametroValor;
+    @FXML
+    private TableView<Item<Double>> tabelaMetricas;
+    @FXML
+    private TableColumn<Item<Double>, String> colunaMetricaNome;
+    @FXML
+    private TableColumn<Item<Double>, String> colunaMetricaValor;
+    @FXML
+    private TextField campoMetricaNome;
+    @FXML
+    private TextField campoMetricaValor;
+    @FXML
+    private TableView<UsoDeDataset> tabelaDatasets;
+    @FXML
+    private TableColumn<UsoDeDataset, String> colunaDatasetNome;
+    @FXML
+    private TableColumn<UsoDeDataset, String> colunaDatasetPapel;
+    @FXML
+    private ComboBox<Dataset> campoDataset;
+    @FXML
+    private ComboBox<PapelDataset> campoPapel;
+    @FXML
+    private Label mensagem;
+
+    public ExecucaoControlador(ExecucaoRepositorio execucoes, ExperimentoRepositorio experimentos,
+            DatasetRepositorio datasets) {
+        this.execucoes = execucoes;
+        this.experimentos = experimentos;
+        this.datasets = datasets;
+    }
+
+    @FXML
+    void initialize() {
+        Telas.coluna(colunaNumero, execucao -> execucao.getId().toString());
+        Telas.coluna(colunaExperimento, execucao -> descrever(execucao.getExperimento()));
+        Telas.coluna(colunaAlgoritmo, Execucao::getAlgoritmo);
+        Telas.coluna(colunaStatus, execucao -> STATUS.getOrDefault(execucao.getStatus(), execucao.getStatus()));
+        Telas.coluna(colunaInicio, execucao -> Campos.formatar(execucao.getInicio()));
+        Telas.coluna(colunaFim, execucao -> Campos.formatar(execucao.getFim()));
+
+        Telas.exibir(campoExperimento, ExecucaoControlador::descrever);
+        campoStatus.getItems().setAll(ORDEM_DOS_STATUS);
+        Telas.exibir(campoStatus, status -> STATUS.getOrDefault(status, status));
+        parametros = new TabelaChaveValor<>(tabelaParametros, colunaParametroNome, colunaParametroValor,
+                campoParametroNome, campoParametroValor, "o nome do parâmetro",
+                texto -> Campos.obrigatorio(texto, "o valor do parâmetro"), Function.identity());
+        metricas = new TabelaChaveValor<>(tabelaMetricas, colunaMetricaNome, colunaMetricaValor,
+                campoMetricaNome, campoMetricaValor, "o nome da métrica",
+                texto -> Campos.numero(texto, "o valor da métrica"), valor -> Double.toString(valor));
+        Telas.coluna(colunaDatasetNome, uso -> descrever(uso.datasetId()));
+        Telas.coluna(colunaDatasetPapel, uso -> PAPEIS.get(uso.papel()));
+        Telas.exibir(campoDataset, ExecucaoControlador::descrever);
+        campoPapel.getItems().setAll(PapelDataset.values());
+        Telas.exibir(campoPapel, PAPEIS::get);
+
+        tabela.getSelectionModel().selectedItemProperty().addListener((obs, antes, escolhida) -> {
+            if (escolhida != null && !Objects.equals(escolhida.getId(), emEdicao)
+                    && !Telas.tentar(mensagem, "carregar a execução", () -> preencher(escolhida.getId()))) {
+                // Sem isso, o formulário continuaria com a execução anterior e Salvar a alteraria.
+                limparFormulario();
+            }
+        });
+        recarregar();
+        limparFormulario();
+    }
+
+    void recarregar() {
+        Telas.trocarItens(campoExperimento, experimentos.listarComProjeto(), Experimento::getId);
+        List<Dataset> todos = datasets.listarTodos();
+        datasetsPorId = todos.stream().collect(Collectors.toUnmodifiableMap(Dataset::getId, Function.identity()));
+        Telas.trocarItens(campoDataset, todos, Dataset::getId);
+        tabelaDatasets.refresh();
+        Telas.trocarItens(tabela, execucoes.listarComExperimento(), Execucao::getId);
+    }
+
+    @FXML
+    void novo() {
+        tabela.getSelectionModel().clearSelection();
+        limparFormulario();
+        mensagem.setText("");
+        campoAlgoritmo.requestFocus();
+    }
+
+    @FXML
+    void salvar() {
+        AtomicLong numero = new AtomicLong();
+        boolean salvo = Telas.tentar(mensagem, "salvar a execução", () -> {
+            DadosExecucao dados = lerFormulario();
+            if (emEdicao == null) {
+                numero.set(execucoes.criar(dados).getId());
+            } else {
+                numero.set(execucoes.alterar(emEdicao, dados).getId());
+            }
+        });
+        if (salvo) {
+            novo();
+            recarregar();
+            Telas.sucesso(mensagem, "Execução nº " + numero.get() + " salva.");
+        }
+    }
+
+    @FXML
+    void remover() {
+        Execucao escolhida = tabela.getSelectionModel().getSelectedItem();
+        if (escolhida == null) {
+            Telas.erro(mensagem, "Escolha na tabela a execução que quer remover.");
+            return;
+        }
+        if (!Telas.confirmar("Remover a execução nº " + escolhida.getId() + "?",
+                "Os parâmetros, as métricas e os vínculos com datasets da execução também serão apagados.")) {
+            return;
+        }
+        if (Telas.tentar(mensagem, "remover a execução", () -> execucoes.remover(escolhida.getId()))) {
+            novo();
+            recarregar();
+            Telas.sucesso(mensagem, "Execução nº " + escolhida.getId() + " removida.");
+        }
+    }
+
+    /** Também ligado ao Enter nos campos, para o Enter não acionar o Salvar da execução. */
+    @FXML
+    void adicionarParametro(ActionEvent evento) {
+        evento.consume();
+        if (Telas.tentar(mensagem, "adicionar o parâmetro", parametros::adicionar)) {
+            mensagem.setText("");
+        }
+    }
+
+    @FXML
+    void removerParametro() {
+        parametros.removerEscolhido();
+    }
+
+    /** Também ligado ao Enter nos campos, para o Enter não acionar o Salvar da execução. */
+    @FXML
+    void adicionarMetrica(ActionEvent evento) {
+        evento.consume();
+        if (Telas.tentar(mensagem, "adicionar a métrica", metricas::adicionar)) {
+            mensagem.setText("");
+        }
+    }
+
+    @FXML
+    void removerMetrica() {
+        metricas.removerEscolhido();
+    }
+
+    @FXML
+    void adicionarDataset() {
+        if (Telas.tentar(mensagem, "adicionar o dataset", this::incluirDatasetEscolhido)) {
+            mensagem.setText("");
+        }
+    }
+
+    @FXML
+    void removerDataset() {
+        UsoDeDataset escolhido = tabelaDatasets.getSelectionModel().getSelectedItem();
+        if (escolhido != null) {
+            tabelaDatasets.getItems().remove(escolhido);
+        }
+    }
+
+    private void preencher(Long id) {
+        DadosExecucao dados = execucoes.dados(id).orElseThrow(() -> Campos.sumiu("registro de execução"));
+        emEdicao = id;
+        inicioGravado = dados.inicio();
+        fimGravado = dados.fim();
+        Telas.escolher(campoExperimento, dados.experimentoId(), Experimento::getId);
+        campoAlgoritmo.setText(dados.algoritmo());
+        campoStatus.setValue(dados.status());
+        campoInicio.setText(Campos.formatar(dados.inicio()));
+        campoFim.setText(Campos.formatar(dados.fim()));
+        campoArtefato.setText(dados.artefatoUri());
+        parametros.preencher(dados.parametros());
+        metricas.preencher(dados.metricas());
+        tabelaDatasets.getItems().setAll(dados.datasets());
+        campoDataset.setValue(null);
+    }
+
+    private DadosExecucao lerFormulario() {
+        Experimento experimento = campoExperimento.getValue();
+        if (experimento == null) {
+            throw new EntradaInvalidaException("Escolha o experimento da execução.");
+        }
+        String algoritmo = Campos.obrigatorio(campoAlgoritmo.getText(), "o algoritmo");
+        if (campoStatus.getValue() == null) {
+            throw new EntradaInvalidaException("Escolha o status da execução.");
+        }
+        LocalDateTime inicio = Campos.dataHoraOpcional(campoInicio.getText(), "o início", inicioGravado);
+        LocalDateTime fim = Campos.dataHoraOpcional(campoFim.getText(), "o fim", fimGravado);
+        Campos.conferirPeriodo(inicio, fim);
+        if (campoDataset.getValue() != null) {
+            incluirDatasetEscolhido();
+        }
+        return new DadosExecucao(experimento.getId(), algoritmo, campoStatus.getValue(), inicio, fim,
+                Campos.opcional(campoArtefato.getText()), parametros.valores(), metricas.valores(),
+                List.copyOf(tabelaDatasets.getItems()));
+    }
+
+    private void incluirDatasetEscolhido() {
+        Dataset dataset = campoDataset.getValue();
+        if (dataset == null) {
+            throw new EntradaInvalidaException("Escolha o dataset usado na execução.");
+        }
+        if (campoPapel.getValue() == null) {
+            throw new EntradaInvalidaException("Escolha o papel do dataset: treino, validação ou teste.");
+        }
+        UsoDeDataset uso = new UsoDeDataset(dataset.getId(), campoPapel.getValue());
+        if (!tabelaDatasets.getItems().contains(uso)) {
+            tabelaDatasets.getItems().add(uso);
+        }
+        campoDataset.setValue(null);
+    }
+
+    private void limparFormulario() {
+        emEdicao = null;
+        inicioGravado = null;
+        fimGravado = null;
+        campoExperimento.setValue(null);
+        campoAlgoritmo.clear();
+        campoStatus.setValue("CONCLUIDA");
+        campoInicio.clear();
+        campoFim.clear();
+        campoArtefato.clear();
+        parametros.preencher(Map.of());
+        metricas.preencher(Map.of());
+        tabelaDatasets.getItems().clear();
+        campoDataset.setValue(null);
+        campoPapel.setValue(PapelDataset.TREINO);
+    }
+
+    private String descrever(Long datasetId) {
+        Dataset dataset = datasetsPorId.get(datasetId);
+        return dataset == null ? "dataset nº " + datasetId : descrever(dataset);
+    }
+
+    private static String descrever(Dataset dataset) {
+        return dataset.getNome() + " " + dataset.getVersao();
+    }
+
+    private static String descrever(Experimento experimento) {
+        return experimento.getProjeto().getNome() + " / " + experimento.getNome();
+    }
+}
