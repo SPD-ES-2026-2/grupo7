@@ -58,7 +58,7 @@ class Dataset <<Entity>> {
   nome : String
   versao : String
   caminho : String
-  numLinhas : long
+  numLinhas : Long
   hashSha256 : String
 }
 
@@ -96,5 +96,12 @@ end note
 note right of Instalacao
   Linha única. O UUID distingue
   execuções de desktops diferentes.
+end note
+
+note top of Experimento
+  As associações são mapeadas só do lado
+  da chave estrangeira (@ManyToOne e, em
+  Promocao, @OneToOne). As listas no outro
+  sentido são consultas dos repositórios.
 end note
 @enduml

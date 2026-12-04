@@ -10,17 +10,26 @@ participant "Integrador" as I
 participant "API de catálogo" as A
 database "MongoDB" as M
 
-C -> D : promove execução 42 a versão
-D -> S : INSERT promocao (PENDENTE, eventoId, evento_json)
-D -> R : PUBLISH mlregistry.eventos
-R --> D : número de assinantes que receberam
-alt ao menos um assinante
-  D -> S : UPDATE promocao SET status = ENVIADO
-else nenhum assinante
+C -> D : Promover… na execução 42\n(nome do modelo e tarefa)
+group uma transação
+  D -> S : lê execução, parâmetros, métricas e datasets
+  D -> S : INSERT promocao (PENDENTE, eventoId, evento_json)
+end
+D -> R : PUBLISH mlregistry.eventos (thread à parte)
+alt Redis respondeu
+  R --> D : número de assinantes que receberam
+  alt ao menos um assinante
+    D -> S : UPDATE promocao SET status = ENVIADO
+  else nenhum assinante
+    D -> D : mantém PENDENTE para reenvio
+  end
+else Redis fora do ar ou sem resposta em 3 s
   D -> D : mantém PENDENTE para reenvio
 end
 R --> I : evento VersaoPromovida
-I -> I : valida versaoEsquema e registra no log
+I -> I : confere tipo e versaoEsquema\ne registra no log
+
+== Entrega final ==
 
 loop para cada dataset do evento
   I -> A : GET /datasets?hashSha256=...
