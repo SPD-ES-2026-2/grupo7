@@ -104,6 +104,21 @@ class ServicoPromocaoTest {
     }
 
     @Test
+    void falhaAoRegistrarOEnvioNaoViraFalhaDaPromocao() {
+        ServicoPromocao servico = new ServicoPromocao(promocoes, json -> {
+            // Simula a falha ao marcar ENVIADO: a linha some entre a entrega e a atualização.
+            promocoes.remover(promocoes.listarTodos().getFirst().getId());
+            return 1;
+        });
+
+        ResultadoPromocao resultado = servico.promover(execucaoId, "churn-classifier", TarefaML.CLASSIFICACAO);
+
+        assertThat(resultado.entrega()).isEqualTo(Entrega.ENTREGUE_SEM_REGISTRO);
+        assertThat(resultado.mensagem()).isEqualTo("Execução nº " + execucaoId + " promovida e o evento chegou a "
+                + "1 assinante, mas não foi possível registrar o envio. A promoção ficou pendente.");
+    }
+
+    @Test
     void promocaoRecusadaNaoPublicaNada() {
         ServicoPromocao servico = servicoQueEntregaA(1);
         servico.promover(execucaoId, "churn-classifier", TarefaML.CLASSIFICACAO);

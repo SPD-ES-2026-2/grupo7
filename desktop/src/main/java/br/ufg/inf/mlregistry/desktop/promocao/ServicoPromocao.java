@@ -44,7 +44,14 @@ public class ServicoPromocao {
         if (assinantes == 0) {
             return new ResultadoPromocao(execucaoId, Entrega.SEM_ASSINANTE, 0);
         }
-        promocoes.marcarEnviada(promocao.getId());
+        try {
+            promocoes.marcarEnviada(promocao.getId());
+        } catch (RuntimeException e) {
+            // O evento já foi entregue. A falha não desfaz a promoção: só a deixa PENDENTE.
+            LOG.log(Level.WARNING, "Evento " + promocao.getEventoId()
+                    + " entregue, mas a promoção não foi marcada como ENVIADO", e);
+            return new ResultadoPromocao(execucaoId, Entrega.ENTREGUE_SEM_REGISTRO, assinantes);
+        }
         return new ResultadoPromocao(execucaoId, Entrega.ENTREGUE, assinantes);
     }
 

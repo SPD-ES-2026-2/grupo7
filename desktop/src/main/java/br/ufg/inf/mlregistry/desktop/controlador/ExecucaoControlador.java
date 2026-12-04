@@ -298,7 +298,8 @@ public class ExecucaoControlador {
         };
         envio.setOnSucceeded(evento -> {
             botaoPromover.setDisable(false);
-            recarregar();
+            // Se recarregar falhar, o erro vai para o log e o resultado da promoção ainda aparece.
+            Telas.tentar(mensagem, "recarregar as execuções", this::recarregar);
             ResultadoPromocao resultado = envio.getValue();
             if (resultado.entrega() == ResultadoPromocao.Entrega.ENTREGUE) {
                 Telas.sucesso(mensagem, resultado.mensagem());
@@ -308,7 +309,7 @@ public class ExecucaoControlador {
         });
         envio.setOnFailed(evento -> {
             botaoPromover.setDisable(false);
-            recarregar();
+            Telas.tentar(mensagem, "recarregar as execuções", this::recarregar);
             Throwable falha = envio.getException();
             // Relança dentro de Telas.tentar para usar a mesma tradução de erros das outras ações.
             Telas.tentar(mensagem, "promover a execução", () -> {

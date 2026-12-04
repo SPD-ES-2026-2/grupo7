@@ -69,6 +69,22 @@ class PublicadorRedisTest {
         }
     }
 
+    @Test
+    void redisQueCaiDepoisDeConectadoFalhaSemTravar() {
+        try (GenericContainer<?> redis = new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379)) {
+            redis.start();
+            try (PublicadorRedis publicador = new PublicadorRedis(
+                    "redis://" + redis.getHost() + ":" + redis.getMappedPort(6379))) {
+                assertThat(publicador.publicar("{}")).isZero();
+                redis.stop();
+
+                long inicio = System.nanoTime();
+                assertThatThrownBy(() -> publicador.publicar("{}")).isInstanceOf(PublicacaoFalhouException.class);
+                assertThat(Duration.ofNanos(System.nanoTime() - inicio)).isLessThan(Duration.ofSeconds(5));
+            }
+        }
+    }
+
     private static String uri() {
         return "redis://" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379);
     }
