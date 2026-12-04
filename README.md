@@ -21,6 +21,7 @@ O desktop grava em `~/.mlregistry/mlregistry.db`. Para usar outro arquivo: `mvn 
 | Seção | Arquivo |
 |---|---|
 | 1.1 Introdução | [docs/01-introducao.md](docs/01-introducao.md) |
+| 1.2 Trabalhos relacionados | [docs/01-trabalhos-relacionados.md](docs/01-trabalhos-relacionados.md) |
 | 2. Objetivos, metas e entregas | [docs/02-plano.md](docs/02-plano.md) |
 | 2.5 Tecnologias e ferramentas | [docs/02-tecnologias-e-ferramentas.md](docs/02-tecnologias-e-ferramentas.md) |
 | 3. Divisão de tarefas e cronograma | [docs/03-divisao-de-tarefas.md](docs/03-divisao-de-tarefas.md) |
