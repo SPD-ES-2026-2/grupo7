@@ -1,0 +1,50 @@
+@startuml sequencia-promocao
+title MLRegistry - promoção de uma execução a versão de modelo
+autonumber
+
+actor "Cientista de dados" as C
+participant "Desktop" as D
+database "SQLite" as S
+queue "Redis" as R
+participant "Integrador" as I
+participant "API de catálogo" as A
+database "MongoDB" as M
+
+C -> D : promove execução 42 a versão
+D -> S : INSERT promocao (PENDENTE, eventoId, evento_json)
+D -> R : PUBLISH mlregistry.eventos
+R --> D : número de assinantes que receberam
+alt ao menos um assinante
+  D -> S : UPDATE promocao SET status = ENVIADO
+else nenhum assinante
+  D -> D : mantém PENDENTE para reenvio
+end
+R --> I : evento VersaoPromovida
+I -> I : valida versaoEsquema e registra no log
+
+loop para cada dataset do evento
+  I -> A : GET /datasets?hashSha256=...
+  alt dataset não existe
+    I -> A : POST /datasets
+  end
+end
+I -> A : GET /modelos?nome=churn-classifier
+alt modelo não existe
+  I -> A : POST /modelos
+end
+I -> A : POST /modelos/{id}/versoes (origem: instalacaoId, execucaoId 42)
+A -> M : verifica se a origem já existe
+alt origem nova
+  A -> M : incrementa ultimaVersao e insere versão em NENHUM
+  A --> I : 201 Created (versaoId)
+  I -> R : PUBLISH mlregistry.retorno (versaoId, estagio)
+  R --> D : retorno, se o desktop estiver aberto
+  D -> S : UPDATE promocao (versao_id_catalogo, estagio_catalogo)
+else origem já registrada
+  A --> I : 409 Conflict
+  I -> I : registra duplicado e ignora
+end
+opt erro 5xx ou timeout após 3 tentativas, ou erro 400/422
+  I -> R : LPUSH mlregistry.dlq (evento e erro)
+end
+@enduml
