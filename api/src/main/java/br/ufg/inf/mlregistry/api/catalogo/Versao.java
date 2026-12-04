@@ -52,6 +52,12 @@ public record Versao(
                 origem, criadaEm, revisao);
     }
 
+    /** Cópia no estágio de destino; a regra de transição fica com quem chama. */
+    public Versao withEstagio(Estagio novoEstagio) {
+        return new Versao(id, modeloId, numero, novoEstagio, artefatoUri, metricasResumo, parametros, datasets,
+                origem, criadaEm, revisao);
+    }
+
     /** Usado pelo Spring Data para atualizar a revisão a cada gravação. */
     public Versao withRevisao(Long novaRevisao) {
         return new Versao(id, modeloId, numero, estagio, artefatoUri, metricasResumo, parametros, datasets,

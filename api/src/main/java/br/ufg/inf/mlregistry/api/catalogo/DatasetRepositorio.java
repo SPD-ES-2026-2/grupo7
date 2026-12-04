@@ -9,4 +9,6 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 public interface DatasetRepositorio extends MongoRepository<Dataset, String> {
 
     Optional<Dataset> findByHashSha256(String hashSha256);
+
+    boolean existsByNomeAndVersao(String nome, String versao);
 }
