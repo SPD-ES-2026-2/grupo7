@@ -2,7 +2,7 @@
 
 Trabalho final de Software para Persistência de Dados (2026-2).
 
-O MLRegistry registra o ciclo de vida de modelos de aprendizado de máquina. Um aplicativo desktop (JavaFX + SQLite) guarda o histórico de experimentos e execuções de treino de cada cientista de dados. Uma API (Spring Boot + MongoDB) mantém o catálogo compartilhado de modelos, versões e datasets, com o estágio de cada versão (NENHUM, STAGING, PRODUCTION, ARCHIVED). Um integrador (Apache Camel + Redis Pub/Sub) leva as execuções promovidas do desktop para o catálogo. Os exemplos usam dados sintéticos de e-commerce em Apache Parquet.
+O MLRegistry registra o ciclo de vida de modelos de aprendizado de máquina. Um aplicativo desktop (JavaFX + SQLite) guarda o histórico de experimentos e execuções de treino de cada cientista de dados. Uma API (Spring Boot + MongoDB) mantém o catálogo compartilhado de modelos, versões e datasets, com o estágio de cada versão (NENHUM, STAGING, PRODUCTION, ARCHIVED). Um integrador leva as execuções promovidas do desktop para o catálogo pelo Redis Pub/Sub: na entrega parcial, ele recebe e registra os eventos no log; na final, vira uma rota Apache Camel que chama a API. Os exemplos vão usar dados sintéticos de e-commerce em Apache Parquet, gerados na entrega final.
 
 ## Como rodar
 

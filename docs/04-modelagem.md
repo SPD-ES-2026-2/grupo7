@@ -9,7 +9,7 @@ O sistema tem quatro módulos Java, num projeto Maven multi-módulo, e um gerado
 - **`comum`**: o que os outros três compartilham. O enum `Estagio` com a regra de transição, o evento canônico `EventoVersaoPromovida` com os enums `TarefaML` e `PapelDataset`, o nome do canal no Redis (`EventoVersaoPromovida.CANAL`) e a conversão do evento de e para JSON (`EventosJson`).
 - **`desktop`**: aplicativo JavaFX que guarda o histórico de experimentos de um cientista de dados num arquivo SQLite, por JPA com Hibernate. É também quem publica o evento de promoção no Redis, com o Lettuce.
 - **`api`**: API REST em Spring Boot que mantém o catálogo compartilhado de modelos, versões e datasets no MongoDB, com Spring Data MongoDB.
-- **`integrador`**: na entrega parcial, assina o canal `mlregistry.eventos` com o Lettuce, valida cada evento e o registra no log. Na entrega final, vira uma rota Apache Camel que chama a API (F1 a F5).
+- **`integrador`**: na entrega parcial, assina o canal `mlregistry.eventos` com o Lettuce, valida cada evento e o registra no log. Na entrega final, vira uma rota Apache Camel que chama a API (F1 a F3 e F5).
 
 O MongoDB e o Redis rodam no Docker Compose, com as portas presas ao `localhost`. No diagrama, as ligações tracejadas marcadas com "(final)" ainda não existem na entrega parcial.
 
@@ -26,7 +26,7 @@ Quase todas as chaves estrangeiras usam `ON DELETE CASCADE`: apagar um projeto a
 - **`execucao_dataset.dataset_id`**: um dataset usado por alguma execução não pode ser apagado, para que a execução não perca a referência aos dados com que foi treinada.
 - **`promocao.execucao_id`**: uma execução promovida não pode ser apagada, nem pela cascata do experimento ou do projeto. Ela é a origem de uma versão no catálogo, e o evento guardado em `promocao` serve para o reenvio.
 
-As chaves primárias usam `INTEGER PRIMARY KEY AUTOINCREMENT`, para que um identificador apagado nunca seja reaproveitado. Nas entidades, os ids são `Long` mapeados como `INTEGER` com `@JdbcTypeCode`, porque é esse o tipo que o Hibernate encontra ao validar o esquema. Já `dataset.num_linhas` é `BIGINT`: no SQLite as duas têm a mesma afinidade (inteiro de 64 bits), mas o Hibernate só valida um `Long` contra `BIGINT`, e o `@JdbcTypeCode(INTEGER)` truncaria contagens acima de 2³¹. As datas são gravadas como texto ISO-8601, por um conversor JPA.
+As chaves primárias usam `INTEGER PRIMARY KEY AUTOINCREMENT`, para que um identificador apagado nunca seja reaproveitado. Nas entidades, os ids numéricos são `Long` mapeados como `INTEGER` com `@JdbcTypeCode`, porque é esse o tipo que o Hibernate encontra ao validar o esquema. Já `dataset.num_linhas` é `BIGINT`: no SQLite as duas têm a mesma afinidade (inteiro de 64 bits), mas o Hibernate só valida um `Long` contra `BIGINT`, e o `@JdbcTypeCode(INTEGER)` truncaria contagens acima de 2³¹. As datas são gravadas como texto ISO-8601, por um conversor JPA.
 
 O SQLite só aplica chaves estrangeiras com `foreign_keys` ligado em cada conexão, o que é feito na URL JDBC (`?foreign_keys=on`).
 
@@ -117,7 +117,7 @@ Fonte: [diagramas/classes-desktop.puml](diagramas/classes-desktop.puml)
 
 As associações são mapeadas num sentido só, do lado da tabela que tem a chave estrangeira (`@ManyToOne`, e `@OneToOne` em `Promocao`). As listas no sentido contrário, como as execuções de um experimento, são consultas dos repositórios, e não coleções nas entidades.
 
-O acesso ao banco fica no pacote `repositorio`. Um `Repositorio<T, ID>` genérico faz a busca, a listagem, a gravação e a remoção, cada uma na sua transação, e traduz as violações de restrição do SQLite (`UNIQUE constraint failed` e `FOREIGN KEY constraint failed`) em exceções com mensagens para a tela, como nome repetido, referência inexistente e registro em uso. Os repositórios de cada tabela acrescentam as consultas e regras próprias, como a remoção recusada de uma execução promovida.
+O acesso ao banco fica no pacote `repositorio`. Um `Repositorio<T, ID>` genérico faz a busca, a listagem, a gravação e a remoção, cada uma na sua transação, e traduz as violações de restrição do SQLite (`UNIQUE constraint failed` e `FOREIGN KEY constraint failed`) em exceções com mensagens para a tela, como registro repetido, referência inexistente e registro em uso. Os repositórios de cada tabela acrescentam as consultas e regras próprias, como a remoção recusada de uma execução promovida.
 
 A tabela `promocao` é a caixa de saída do desktop. Ao promover uma execução, o desktop monta o evento com os dados gravados dela e o guarda como `PENDENTE`, com o JSON completo, numa transação só. Depois publica esse JSON no Redis. A promoção só passa para `ENVIADO` quando o `PUBLISH` informa que ao menos um assinante recebeu a mensagem. Se nenhum integrador estiver ouvindo, ou se o Redis não responder, ela fica `PENDENTE`, e a entrega final reenvia o mesmo evento, com o mesmo `eventoId` (F4). Isso contorna o fato de o Redis Pub/Sub não guardar mensagens. As colunas `versao_id_catalogo` e `estagio_catalogo` ficam vazias até a entrega final, quando o integrador devolve o resultado ao desktop (F5).
 
@@ -177,7 +177,7 @@ O desktop publica um evento por promoção no canal `mlregistry.eventos`. O form
 - `eventoId` identifica o evento e se repete no reenvio, porque o desktop reenvia o JSON guardado em `promocao`.
 - `versaoEsquema` permite evoluir o formato sem quebrar o integrador.
 - `modeloNome` e `tarefa` não ficam gravados na execução: o usuário os informa na janela de promoção.
-- Os dados de cada dataset bastam para o integrador encontrá-lo no catálogo pelo *hash* ou cadastrá-lo, se ainda não existir. `numLinhas` pode ser `null`, porque o número de linhas é opcional no cadastro do desktop.
+- Os dados de cada dataset bastam para o integrador encontrá-lo no catálogo pelo *hash* ou cadastrá-lo, se ainda não existir. `numLinhas` pode ser `null`, porque o número de linhas é opcional no cadastro do desktop. A API, porém, exige esse campo em `POST /datasets` e responde 400 sem ele, então um dataset cadastrado no desktop sem número de linhas ainda não poderia ser registrado pelo integrador. Isso precisa ser resolvido antes da F1, tornando o campo opcional na API ou obrigatório no desktop.
 
 O evento é um `record` do módulo `comum`, e a conversão de e para JSON fica em `EventosJson`, com Jackson e datas em ISO-8601. Campos desconhecidos são ignorados, para que um evento com campos novos não quebre um integrador antigo. Um JSON inválido, ou o literal `null`, vira `EventoInvalidoException`.
 

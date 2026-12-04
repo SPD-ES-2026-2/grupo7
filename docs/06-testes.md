@@ -4,7 +4,7 @@ Os testes usam JUnit Jupiter e AssertJ e rodam no `mvn verify`. A regra é testa
 
 - o desktop grava num arquivo SQLite temporário, criado e apagado a cada teste, com o mesmo `schema.sql` e o Hibernate em modo `validate`;
 - os testes de serviço e de índices da API usam o MongoDB do Docker Compose, num banco separado (`mlregistry_teste`);
-- o publicador do desktop e o assinante do integrador usam um Redis em container, com Testcontainers.
+- o publicador do desktop e o assinante do integrador usam um Redis em container, com Testcontainers. A seção 3.2 tinha passado o Testcontainers para a entrega final, mas ele entrou na P10, porque o resultado do `PUBLISH` só pode ser conferido com um Redis de verdade.
 
 Dublês aparecem em dois lugares. Os testes de controlador da API simulam o serviço com Mockito (`@WebMvcTest`), para conferir os códigos HTTP e os corpos de resposta sem depender do banco. Os testes do serviço de promoção do desktop trocam o Redis por um publicador escrito no próprio teste, que devolve o número de assinantes ou falha, para cobrir cada desfecho da promoção.
 
@@ -47,7 +47,7 @@ São 194 testes: 28 no `comum`, 67 na `api`, 91 no `desktop` e 8 no `integrador`
 | Classe | Testes | O que cobre |
 |---|---|---|
 | `BancoSqliteTest` | 8 | Chaves estrangeiras ligadas em cada conexão e declaradas no esquema, recusa de experimento de projeto inexistente, cascata, datas em ISO-8601, espera por bloqueio e dados mantidos ao reabrir |
-| `MapeamentoTest` | 6 | Cada entidade gravada e lida pelo Hibernate, inclusive número de linhas acima de 2³¹ ou ausente e promoção que começa `PENDENTE` |
+| `MapeamentoTest` | 6 | Execução, parâmetro, métrica, dataset, vínculo e promoção gravados e lidos pelo Hibernate, inclusive número de linhas acima de 2³¹ ou ausente e promoção que começa `PENDENTE` |
 | `RepositorioTest` | 16 | Repositório genérico: gravar, buscar, alterar, remover e listar; unicidades traduzidas em mensagens; referência inexistente; dataset em uso que não pode ser removido; remoção do projeto em cascata |
 | `ProjetoRepositorioTest`, `ExperimentoRepositorioTest` | 3 e 4 | Nome repetido (no projeto, para experimentos), mesmo nome em outro projeto, alteração e ordem da listagem |
 | `ExecucaoRepositorioTest` | 9 | Execução gravada com parâmetros, métricas e datasets numa transação só; dataset inexistente desfaz a execução inteira; alteração de execução removida |

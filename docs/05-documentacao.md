@@ -47,7 +47,7 @@ A API usa o Springdoc OpenAPI, que gera a especificação a partir dos controlad
 | <http://localhost:8080/v3/api-docs> | Especificação OpenAPI 3.1 em JSON |
 | <http://localhost:8080/v3/api-docs.yaml> | A mesma especificação em YAML |
 
-A especificação lista as 11 operações da seção 4.7, com o título, a descrição e as respostas de erro de cada uma. Exportar o `openapi.yaml` para o repositório pelo build fica para a entrega final (F8). Até lá, ele pode ser salvo com a API no ar:
+A especificação lista as 11 operações da seção 4.7, com o resumo e as respostas de cada uma. Exportar o `openapi.yaml` para o repositório fica para a entrega final (F8). Como o plugin Maven do Springdoc exige a aplicação no ar durante o build, a seção 3.5 já prevê a exportação com `curl`, com a API no ar:
 
 ```bash
 curl -o openapi.yaml http://localhost:8080/v3/api-docs.yaml
