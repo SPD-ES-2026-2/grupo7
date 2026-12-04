@@ -2,6 +2,7 @@ package br.ufg.inf.mlregistry.desktop;
 
 import br.ufg.inf.mlregistry.desktop.controlador.ProjetoControlador;
 import br.ufg.inf.mlregistry.desktop.infra.BancoSqlite;
+import br.ufg.inf.mlregistry.desktop.repositorio.InstalacaoRepositorio;
 import br.ufg.inf.mlregistry.desktop.repositorio.ProjetoRepositorio;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -24,12 +25,15 @@ public class MLRegistryApp extends Application {
     @Override
     public void start(Stage palco) throws IOException {
         banco = BancoSqlite.abrir(arquivoDoBanco());
+        Clock relogio = Clock.systemDefaultZone();
+        // Garante o UUID desta instalação já na primeira abertura do banco.
+        new InstalacaoRepositorio(banco, relogio).atual();
         ProjetoRepositorio projetos = new ProjetoRepositorio(banco);
 
         FXMLLoader carregador = new FXMLLoader(MLRegistryApp.class.getResource("/fxml/projetos.fxml"));
         carregador.setControllerFactory(tipo -> {
             if (tipo == ProjetoControlador.class) {
-                return new ProjetoControlador(projetos, Clock.systemDefaultZone());
+                return new ProjetoControlador(projetos, relogio);
             }
             throw new IllegalArgumentException("Controlador desconhecido: " + tipo.getName());
         });

@@ -2,6 +2,7 @@
 -- As chaves estrangeiras ficam declaradas na própria tabela porque o SQLite não acrescenta
 -- restrições com ALTER TABLE. INTEGER PRIMARY KEY AUTOINCREMENT impede que um id apagado
 -- seja reaproveitado. As datas são texto ISO-8601. O Hibernate só valida este esquema.
+-- O BancoSqlite separa os comandos em cada ponto e vírgula: não use esse sinal em comentários.
 
 CREATE TABLE IF NOT EXISTS instalacao (
     id        TEXT PRIMARY KEY,
@@ -54,7 +55,8 @@ CREATE TABLE IF NOT EXISTS dataset (
     nome        TEXT    NOT NULL,
     versao      TEXT    NOT NULL,
     caminho     TEXT    NOT NULL,
-    num_linhas  INTEGER,
+    -- BIGINT tem afinidade INTEGER (64 bits) e é o tipo que o Hibernate espera para um Long
+    num_linhas  BIGINT,
     hash_sha256 TEXT    NOT NULL UNIQUE,
     UNIQUE (nome, versao)
 );

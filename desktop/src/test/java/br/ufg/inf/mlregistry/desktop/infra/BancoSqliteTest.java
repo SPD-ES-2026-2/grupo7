@@ -43,6 +43,11 @@ class BancoSqliteTest {
     }
 
     @Test
+    void esperaOutraConexaoLiberarOBancoEmVezDeFalharNaHora() throws SQLException {
+        assertThat(consultarInteiro("PRAGMA busy_timeout")).isEqualTo(5000);
+    }
+
+    @Test
     void criaAsChavesEstrangeirasDeclaradasNoEsquema() throws SQLException {
         assertThat(tabelasReferenciadas("experimento")).containsExactly("projeto");
         assertThat(tabelasReferenciadas("execucao_dataset")).containsExactlyInAnyOrder("execucao", "dataset");

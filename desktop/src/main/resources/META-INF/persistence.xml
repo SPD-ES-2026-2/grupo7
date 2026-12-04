@@ -10,6 +10,13 @@
         <class>br.ufg.inf.mlregistry.desktop.modelo.ConversorDataHora</class>
         <class>br.ufg.inf.mlregistry.desktop.modelo.Projeto</class>
         <class>br.ufg.inf.mlregistry.desktop.modelo.Experimento</class>
+        <class>br.ufg.inf.mlregistry.desktop.modelo.Execucao</class>
+        <class>br.ufg.inf.mlregistry.desktop.modelo.Parametro</class>
+        <class>br.ufg.inf.mlregistry.desktop.modelo.Metrica</class>
+        <class>br.ufg.inf.mlregistry.desktop.modelo.Dataset</class>
+        <class>br.ufg.inf.mlregistry.desktop.modelo.ExecucaoDataset</class>
+        <class>br.ufg.inf.mlregistry.desktop.modelo.Promocao</class>
+        <class>br.ufg.inf.mlregistry.desktop.modelo.Instalacao</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>
