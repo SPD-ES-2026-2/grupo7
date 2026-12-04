@@ -1,0 +1,29 @@
+# MongoDB (catálogo) e Redis (eventos). O SQLite não entra aqui: roda dentro do desktop.
+# As portas ficam presas ao localhost porque os dois serviços rodam sem autenticação.
+services:
+  mongodb:
+    image: mongo:8.0
+    container_name: mlregistry-mongodb
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: mlregistry-redis
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+volumes:
+  mongodb-data:
