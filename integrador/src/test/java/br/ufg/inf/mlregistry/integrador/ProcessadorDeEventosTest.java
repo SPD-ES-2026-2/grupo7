@@ -65,6 +65,17 @@ class ProcessadorDeEventosTest {
     }
 
     @Test
+    void mensagemNullViraAviso() {
+        assertThat(processador.processar("null")).isFalse();
+
+        assertThat(log.list).singleElement().satisfies(linha -> {
+            assertThat(linha.getLevel()).isEqualTo(Level.WARN);
+            assertThat(linha.getFormattedMessage())
+                    .isEqualTo("Mensagem ignorada: não é um evento válido. Motivo: JSON de evento vazio");
+        });
+    }
+
+    @Test
     void tipoDesconhecidoEIgnorado() {
         EventoVersaoPromovida evento = evento("VersaoArquivada", EventoVersaoPromovida.VERSAO_ESQUEMA);
 

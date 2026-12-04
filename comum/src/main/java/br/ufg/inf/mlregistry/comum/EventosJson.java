@@ -35,13 +35,19 @@ public final class EventosJson {
      * Lê um evento a partir do JSON. Campos desconhecidos são ignorados, para que um integrador
      * antigo aceite eventos com campos novos.
      *
-     * @throws EventoInvalidoException se o JSON for inválido ou faltar um campo obrigatório
+     * @throws EventoInvalidoException se o JSON for inválido, for {@code null} ou faltar um campo obrigatório
      */
     public static EventoVersaoPromovida ler(String json) {
+        EventoVersaoPromovida evento;
         try {
-            return MAPPER.readValue(json, EventoVersaoPromovida.class);
+            evento = MAPPER.readValue(json, EventoVersaoPromovida.class);
         } catch (JacksonException e) {
             throw new EventoInvalidoException("JSON de evento inválido", e);
         }
+        // O Jackson lê o literal null como objeto nulo, sem erro.
+        if (evento == null) {
+            throw new EventoInvalidoException("JSON de evento vazio", null);
+        }
+        return evento;
     }
 }
