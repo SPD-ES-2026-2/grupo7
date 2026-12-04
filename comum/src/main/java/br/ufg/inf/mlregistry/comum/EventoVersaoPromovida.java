@@ -32,6 +32,8 @@ public record EventoVersaoPromovida(
     public static final String TIPO = "VersaoPromovida";
     public static final int VERSAO_ESQUEMA = 1;
     public static final String ORIGEM_DESKTOP = "desktop";
+    /** Canal do Redis Pub/Sub em que o desktop publica e o integrador assina. */
+    public static final String CANAL = "mlregistry.eventos";
 
     public EventoVersaoPromovida {
         Objects.requireNonNull(eventoId, "eventoId");
@@ -76,13 +78,14 @@ public record EventoVersaoPromovida(
 
     /**
      * Dataset usado na execução, com o necessário para o integrador achá-lo pelo hash
-     * ou cadastrá-lo no catálogo.
+     * ou cadastrá-lo no catálogo. {@code numLinhas} é nulo quando o número de linhas não foi
+     * informado no desktop.
      */
     public record DatasetDoEvento(
             String nome,
             String versao,
             String caminho,
-            long numLinhas,
+            Long numLinhas,
             String hashSha256,
             PapelDataset papel) {
 
