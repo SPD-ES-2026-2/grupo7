@@ -18,7 +18,7 @@
 | P9 Telas do desktop | [#17](https://github.com/SPD-ES-2026-2/grupo7/issues/17) | [#18](https://github.com/SPD-ES-2026-2/grupo7/pull/18) | 03/12/2026 | P8 |
 | P10 Promoção e integrador | [#19](https://github.com/SPD-ES-2026-2/grupo7/issues/19) | [#20](https://github.com/SPD-ES-2026-2/grupo7/pull/20) | 04/12/2026 | P9 |
 | P11 Seções 4, 5 e 6 | [#21](https://github.com/SPD-ES-2026-2/grupo7/issues/21) | [#22](https://github.com/SPD-ES-2026-2/grupo7/pull/22) | 04/12/2026 | P7 |
-| P12 Relatório individual | [#23](https://github.com/SPD-ES-2026-2/grupo7/issues/23) | este PR | 04/12/2026 | P11 |
+| P12 Relatório individual | [#23](https://github.com/SPD-ES-2026-2/grupo7/issues/23) | [#24](https://github.com/SPD-ES-2026-2/grupo7/pull/24) | 04/12/2026 | P11 |
 
 Cada PR aponta para a branch da tarefa de que depende, para que o diff mostre só a tarefa. Até 04/12/2026, nenhum foi mesclado. A P5 e a P6 vieram no mesmo PR, porque os testes da API foram escritos antes do código.
 
@@ -118,7 +118,7 @@ Cada PR aponta para a branch da tarefa de que depende, para que o diff mostre s�
   - a API exige `numLinhas` no cadastro de dataset, e o evento aceita nulo. É preciso decidir antes da F1;
   - a meta de integridade relacional está coberta por um teste com a mesma regra em outra tabela, e não pelo exemplo exato da meta.
 
-**04/12/2026 · este PR · P12**
+**04/12/2026 · [PR #24](https://github.com/SPD-ES-2026-2/grupo7/pull/24) · P12 · `fbc46ca`**
 
 - Este relatório e o link no índice do README.
 
@@ -137,7 +137,7 @@ O detalhe de cada meta está na seção 6.3.
 
 Pendências:
 
-- **Mesclar os pull requests.** Nenhum foi mesclado. A ordem dos números respeita as dependências: #5, #6, #7, #8, #9, #12, #14, #16, #18, #20, #22 e este.
+- **Mesclar os pull requests.** Nenhum foi mesclado. A ordem dos números respeita as dependências: #5, #6, #7, #8, #9, #12, #14, #16, #18, #20, #22 e #24.
 - **`numLinhas` nulo e a API**, a decidir antes da F1.
 - **Alterar uma execução já promovida** continua permitido. O evento guardado não muda, e a regra fica para decidir na entrega final.
 - **Detalhes conhecidos:** o endereço malformado do Redis no integrador e a cascata antiga em bancos de desenvolvimento.
