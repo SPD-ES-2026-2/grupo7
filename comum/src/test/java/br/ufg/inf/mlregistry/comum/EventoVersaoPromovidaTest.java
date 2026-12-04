@@ -77,6 +77,20 @@ class EventoVersaoPromovidaTest {
     }
 
     @Test
+    void datasetSemNumeroDeLinhasViajaComoNulo() {
+        String json = recurso(EXEMPLO).replace("\"numLinhas\": 10000,", "\"numLinhas\": null,");
+
+        assertThat(EventosJson.ler(json).dados().datasets().getFirst().numLinhas()).isNull();
+    }
+
+    @Test
+    void jsonNuloNaoEEvento() {
+        assertThatThrownBy(() -> EventosJson.ler("null"))
+                .isInstanceOf(EventoInvalidoException.class)
+                .hasMessage("JSON de evento vazio");
+    }
+
+    @Test
     void jsonInvalidoViraExcecaoDoDominio() {
         assertThatThrownBy(() -> EventosJson.ler("{ isto não é json"))
                 .isInstanceOf(EventoInvalidoException.class);

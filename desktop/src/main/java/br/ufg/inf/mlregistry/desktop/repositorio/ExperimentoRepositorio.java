@@ -26,6 +26,19 @@ public class ExperimentoRepositorio extends Repositorio<Experimento, Long> {
         }
     }
 
+    /**
+     * @throws RegistroEmUsoException se alguma execução do experimento tiver sido promovida
+     */
+    @Override
+    public boolean remover(Long id) {
+        try {
+            return super.remover(id);
+        } catch (RegistroEmUsoException e) {
+            throw new RegistroEmUsoException(
+                    "Não foi possível remover o experimento: ele tem uma execução promovida a versão do catálogo.", e);
+        }
+    }
+
     /** Lista os experimentos já com o projeto carregado, em ordem de projeto e nome. */
     public List<Experimento> listarComProjeto() {
         return ler(em -> em.createQuery(

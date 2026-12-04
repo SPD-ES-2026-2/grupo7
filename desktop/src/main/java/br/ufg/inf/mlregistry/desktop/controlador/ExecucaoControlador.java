@@ -5,6 +5,9 @@ import br.ufg.inf.mlregistry.desktop.controlador.TabelaChaveValor.Item;
 import br.ufg.inf.mlregistry.desktop.modelo.Dataset;
 import br.ufg.inf.mlregistry.desktop.modelo.Execucao;
 import br.ufg.inf.mlregistry.desktop.modelo.Experimento;
+import br.ufg.inf.mlregistry.desktop.modelo.StatusPromocao;
+import br.ufg.inf.mlregistry.desktop.promocao.ResultadoPromocao;
+import br.ufg.inf.mlregistry.desktop.promocao.ServicoPromocao;
 import br.ufg.inf.mlregistry.desktop.repositorio.DadosExecucao;
 import br.ufg.inf.mlregistry.desktop.repositorio.DatasetRepositorio;
 import br.ufg.inf.mlregistry.desktop.repositorio.ExecucaoRepositorio;
@@ -14,11 +17,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -26,8 +32,8 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 
 /**
- * Aba de execuções: lista, cadastra, altera e remove. O formulário tem tabelas de parâmetros,
- * métricas e datasets usados, gravadas junto com a execução.
+ * Aba de execuções: lista, cadastra, altera, remove e promove a versão de modelo. O formulário tem
+ * tabelas de parâmetros, métricas e datasets usados, gravadas junto com a execução.
  */
 public class ExecucaoControlador {
 
@@ -36,10 +42,15 @@ public class ExecucaoControlador {
     private static final List<String> ORDEM_DOS_STATUS = List.of("EM_ANDAMENTO", "CONCLUIDA", "FALHOU");
     private static final Map<PapelDataset, String> PAPEIS = Map.of(
             PapelDataset.TREINO, "Treino", PapelDataset.VALIDACAO, "Validação", PapelDataset.TESTE, "Teste");
+    private static final Map<StatusPromocao, String> SITUACOES = Map.of(
+            StatusPromocao.PENDENTE, "Pendente", StatusPromocao.ENVIADO, "Enviada");
 
     private final ExecucaoRepositorio execucoes;
     private final ExperimentoRepositorio experimentos;
     private final DatasetRepositorio datasets;
+    private final ServicoPromocao promocao;
+    /** Onde a promoção roda, para a espera pelo Redis não travar a tela. */
+    private final Executor envios;
 
     /** Id da execução mostrada no formulário; nulo quando o formulário é de uma execução nova. */
     private Long emEdicao;
@@ -47,6 +58,7 @@ public class ExecucaoControlador {
     private LocalDateTime inicioGravado;
     private LocalDateTime fimGravado;
     private Map<Long, Dataset> datasetsPorId = Map.of();
+    private Map<Long, StatusPromocao> situacoes = Map.of();
     private TabelaChaveValor<String> parametros;
     private TabelaChaveValor<Double> metricas;
 
@@ -64,6 +76,8 @@ public class ExecucaoControlador {
     private TableColumn<Execucao, String> colunaInicio;
     @FXML
     private TableColumn<Execucao, String> colunaFim;
+    @FXML
+    private TableColumn<Execucao, String> colunaPromocao;
     @FXML
     private ComboBox<Experimento> campoExperimento;
     @FXML
@@ -107,13 +121,17 @@ public class ExecucaoControlador {
     @FXML
     private ComboBox<PapelDataset> campoPapel;
     @FXML
+    private Button botaoPromover;
+    @FXML
     private Label mensagem;
 
     public ExecucaoControlador(ExecucaoRepositorio execucoes, ExperimentoRepositorio experimentos,
-            DatasetRepositorio datasets) {
+            DatasetRepositorio datasets, ServicoPromocao promocao, Executor envios) {
         this.execucoes = execucoes;
         this.experimentos = experimentos;
         this.datasets = datasets;
+        this.promocao = promocao;
+        this.envios = envios;
     }
 
     @FXML
@@ -124,6 +142,10 @@ public class ExecucaoControlador {
         Telas.coluna(colunaStatus, execucao -> STATUS.getOrDefault(execucao.getStatus(), execucao.getStatus()));
         Telas.coluna(colunaInicio, execucao -> Campos.formatar(execucao.getInicio()));
         Telas.coluna(colunaFim, execucao -> Campos.formatar(execucao.getFim()));
+        Telas.coluna(colunaPromocao, execucao -> {
+            StatusPromocao situacao = situacoes.get(execucao.getId());
+            return situacao == null ? "" : SITUACOES.get(situacao);
+        });
 
         Telas.exibir(campoExperimento, ExecucaoControlador::descrever);
         campoStatus.getItems().setAll(ORDEM_DOS_STATUS);
@@ -157,6 +179,7 @@ public class ExecucaoControlador {
         datasetsPorId = todos.stream().collect(Collectors.toUnmodifiableMap(Dataset::getId, Function.identity()));
         Telas.trocarItens(campoDataset, todos, Dataset::getId);
         tabelaDatasets.refresh();
+        situacoes = promocao.situacaoPorExecucao();
         Telas.trocarItens(tabela, execucoes.listarComExperimento(), Execucao::getId);
     }
 
@@ -204,6 +227,25 @@ public class ExecucaoControlador {
         }
     }
 
+    /**
+     * Pede o nome do modelo e a tarefa e promove a execução escolhida, numa thread à parte. A
+     * promoção usa os dados gravados, não o que está no formulário.
+     */
+    @FXML
+    void promover() {
+        Execucao escolhida = tabela.getSelectionModel().getSelectedItem();
+        if (escolhida == null) {
+            Telas.erro(mensagem, "Escolha na tabela a execução que quer promover.");
+            return;
+        }
+        Long id = escolhida.getId();
+        if (situacoes.containsKey(id)) {
+            Telas.erro(mensagem, "A execução nº " + id + " já foi promovida.");
+            return;
+        }
+        DialogoPromocao.pedir(id).ifPresent(pedido -> promoverEmSegundoPlano(id, pedido));
+    }
+
     /** Também ligado ao Enter nos campos, para o Enter não acionar o Salvar da execução. */
     @FXML
     void adicionarParametro(ActionEvent evento) {
@@ -245,6 +287,39 @@ public class ExecucaoControlador {
         if (escolhido != null) {
             tabelaDatasets.getItems().remove(escolhido);
         }
+    }
+
+    private void promoverEmSegundoPlano(Long id, DialogoPromocao.Pedido pedido) {
+        Task<ResultadoPromocao> envio = new Task<>() {
+            @Override
+            protected ResultadoPromocao call() {
+                return promocao.promover(id, pedido.modeloNome(), pedido.tarefa());
+            }
+        };
+        envio.setOnSucceeded(evento -> {
+            botaoPromover.setDisable(false);
+            // Se recarregar falhar, o erro vai para o log e o resultado da promoção ainda aparece.
+            Telas.tentar(mensagem, "recarregar as execuções", this::recarregar);
+            ResultadoPromocao resultado = envio.getValue();
+            if (resultado.entrega() == ResultadoPromocao.Entrega.ENTREGUE) {
+                Telas.sucesso(mensagem, resultado.mensagem());
+            } else {
+                Telas.erro(mensagem, resultado.mensagem());
+            }
+        });
+        envio.setOnFailed(evento -> {
+            botaoPromover.setDisable(false);
+            Telas.tentar(mensagem, "recarregar as execuções", this::recarregar);
+            Throwable falha = envio.getException();
+            // Relança dentro de Telas.tentar para usar a mesma tradução de erros das outras ações.
+            Telas.tentar(mensagem, "promover a execução", () -> {
+                throw falha instanceof RuntimeException erro ? erro : new IllegalStateException(falha);
+            });
+        });
+        botaoPromover.setDisable(true);
+        mensagem.setText("Promovendo a execução nº " + id + "...");
+        mensagem.setStyle("");
+        envios.execute(envio);
     }
 
     private void preencher(Long id) {

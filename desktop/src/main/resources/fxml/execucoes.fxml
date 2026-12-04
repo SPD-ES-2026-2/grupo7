@@ -29,6 +29,7 @@
             <TableColumn fx:id="colunaStatus" text="Status" prefWidth="100"/>
             <TableColumn fx:id="colunaInicio" text="Início" prefWidth="120"/>
             <TableColumn fx:id="colunaFim" text="Fim" prefWidth="120"/>
+            <TableColumn fx:id="colunaPromocao" text="Promoção" prefWidth="80"/>
         </columns>
         <placeholder>
             <Label text="Nenhuma execução cadastrada."/>
@@ -122,6 +123,7 @@
                 <Button text="Novo" onAction="#novo"/>
                 <Button text="Salvar" defaultButton="true" onAction="#salvar"/>
                 <Button text="Remover execução" onAction="#remover"/>
+                <Button fx:id="botaoPromover" text="Promover…" onAction="#promover"/>
             </HBox>
             <Label fx:id="mensagem" wrapText="true"/>
         </VBox>
