@@ -14,6 +14,10 @@
     <name>MLRegistry - desktop</name>
     <description>Aplicativo JavaFX do histórico de experimentos, persistido em SQLite via JPA.</description>
 
+    <properties>
+        <!-- Arquivo do banco usado por "mvn javafx:run"; pode ser trocado com -Dmlregistry.db=... -->
+        <mlregistry.db>${user.home}/.mlregistry/mlregistry.db</mlregistry.db>
+    </properties>
 
     <dependencies>
         <dependency>
@@ -61,6 +65,9 @@
                 <version>${javafx-maven-plugin.version}</version>
                 <configuration>
                     <mainClass>br.ufg.inf.mlregistry.desktop.Launcher</mainClass>
+                    <options>
+                        <option>-Dmlregistry.db=${mlregistry.db}</option>
+                    </options>
                 </configuration>
             </plugin>
         </plugins>
