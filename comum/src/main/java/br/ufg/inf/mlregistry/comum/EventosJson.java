@@ -6,7 +6,7 @@ import tools.jackson.databind.cfg.DateTimeFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Converte o evento canônico de e para JSON, com a mesma configuração no desktop e no integrador.
+ * Converte os eventos canônicos de e para JSON, com a mesma configuração no desktop e no integrador.
  */
 public final class EventosJson {
 
@@ -24,11 +24,16 @@ public final class EventosJson {
      * @throws EventoInvalidoException se o evento não puder ser serializado
      */
     public static String escrever(EventoVersaoPromovida evento) {
-        try {
-            return MAPPER.writeValueAsString(evento);
-        } catch (JacksonException e) {
-            throw new EventoInvalidoException("Não foi possível escrever o evento em JSON", e);
-        }
+        return escreverQualquer(evento);
+    }
+
+    /**
+     * Escreve o evento de retorno em JSON, com datas em ISO-8601.
+     *
+     * @throws EventoInvalidoException se o evento não puder ser serializado
+     */
+    public static String escrever(EventoVersaoRegistrada evento) {
+        return escreverQualquer(evento);
     }
 
     /**
@@ -38,9 +43,30 @@ public final class EventosJson {
      * @throws EventoInvalidoException se o JSON for inválido, for {@code null} ou faltar um campo obrigatório
      */
     public static EventoVersaoPromovida ler(String json) {
-        EventoVersaoPromovida evento;
+        return lerQualquer(json, EventoVersaoPromovida.class);
+    }
+
+    /**
+     * Lê um evento de retorno a partir do JSON, com as mesmas regras de {@link #ler(String)}.
+     *
+     * @throws EventoInvalidoException se o JSON for inválido, for {@code null} ou faltar um campo obrigatório
+     */
+    public static EventoVersaoRegistrada lerRetorno(String json) {
+        return lerQualquer(json, EventoVersaoRegistrada.class);
+    }
+
+    private static String escreverQualquer(Object evento) {
         try {
-            evento = MAPPER.readValue(json, EventoVersaoPromovida.class);
+            return MAPPER.writeValueAsString(evento);
+        } catch (JacksonException e) {
+            throw new EventoInvalidoException("Não foi possível escrever o evento em JSON", e);
+        }
+    }
+
+    private static <T> T lerQualquer(String json, Class<T> tipo) {
+        T evento;
+        try {
+            evento = MAPPER.readValue(json, tipo);
         } catch (JacksonException e) {
             throw new EventoInvalidoException("JSON de evento inválido", e);
         }
