@@ -15,23 +15,26 @@
     <description>Desktop, Redis, integrador, API e MongoDB juntos, com os bancos em Testcontainers.</description>
 
     <dependencies>
+        <!-- Escopo compile, não test: o report-aggregate do JaCoCo só junta as classes dos módulos
+             que entram com escopo compile ou runtime. O módulo não tem código principal. -->
+        <dependency>
+            <groupId>br.ufg.inf.mlregistry</groupId>
+            <artifactId>comum</artifactId>
+        </dependency>
         <dependency>
             <groupId>br.ufg.inf.mlregistry</groupId>
             <artifactId>api</artifactId>
             <version>${project.version}</version>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>br.ufg.inf.mlregistry</groupId>
             <artifactId>integrador</artifactId>
             <version>${project.version}</version>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>br.ufg.inf.mlregistry</groupId>
             <artifactId>desktop</artifactId>
             <version>${project.version}</version>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -59,4 +62,23 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Junta a cobertura de todos os módulos, inclusive a que vem dos testes ponta a ponta. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>relatorio-agregado</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report-aggregate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>
