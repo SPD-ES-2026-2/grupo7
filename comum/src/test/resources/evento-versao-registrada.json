@@ -1,0 +1,13 @@
+{
+  "tipo": "VersaoRegistrada",
+  "versaoEsquema": 1,
+  "ocorridoEm": "2026-12-05T14:03:23Z",
+  "eventoIdDaPromocao": "3f1c2a9e-7b4d-4c1e-9a52-0d6e8f3b2c71",
+  "instalacaoId": "b51f0c7e-2d8a-4f3b-9c61-7a2e4d9f0b13",
+  "execucaoId": 42,
+  "modeloId": "6b1c9b05aef8e1011da1bc41",
+  "modeloNome": "churn-classifier",
+  "versaoId": "6b1c9b05aef8e1011da1bc42",
+  "numero": 3,
+  "estagio": "NENHUM"
+}

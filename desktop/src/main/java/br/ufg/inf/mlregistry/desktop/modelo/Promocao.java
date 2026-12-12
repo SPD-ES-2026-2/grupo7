@@ -73,6 +73,21 @@ public class Promocao {
         status = StatusPromocao.ENVIADO;
     }
 
+    /**
+     * Grava a versão e o estágio que a execução ganhou no catálogo. Uma versão no catálogo prova
+     * que o evento chegou ao integrador, então a promoção passa a ENVIADO.
+     *
+     * @return se a versão, o estágio ou a situação mudaram
+     */
+    public boolean registrarNoCatalogo(String versaoId, String estagio) {
+        boolean mudou = status != StatusPromocao.ENVIADO || !Objects.equals(versaoIdCatalogo, versaoId)
+                || !Objects.equals(estagioCatalogo, estagio);
+        status = StatusPromocao.ENVIADO;
+        versaoIdCatalogo = versaoId;
+        estagioCatalogo = estagio;
+        return mudou;
+    }
+
     public Long getId() {
         return id;
     }

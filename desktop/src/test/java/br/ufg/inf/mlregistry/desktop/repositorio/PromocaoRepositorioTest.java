@@ -136,6 +136,53 @@ class PromocaoRepositorioTest {
     }
 
     @Test
+    void pendentesVemDaMaisAntigaParaAMaisNovaSemAsEnviadas() {
+        Long primeira = execucaoSimples();
+        Long enviada = execucaoSimples();
+        Long terceira = execucaoSimples();
+        promocoes.registrar(primeira, "churn-classifier", TarefaML.CLASSIFICACAO);
+        promocoes.marcarEnviada(promocoes.registrar(enviada, "churn-classifier", TarefaML.CLASSIFICACAO).getId());
+        promocoes.registrar(terceira, "churn-classifier", TarefaML.CLASSIFICACAO);
+
+        assertThat(promocoes.pendentes()).extracting(promocao -> promocao.getExecucao().getId())
+                .containsExactly(primeira, terceira);
+    }
+
+    @Test
+    void registrarNoCatalogoGravaVersaoEstagioEMarcaEnviada() {
+        Long id = execucaoSimples();
+        promocoes.registrar(id, "churn-classifier", TarefaML.CLASSIFICACAO);
+
+        assertThat(promocoes.registrarNoCatalogo(id, "v1", "NENHUM")).isTrue();
+
+        Promocao gravada = promocoes.listarTodos().getFirst();
+        assertThat(gravada.getStatus()).isEqualTo(StatusPromocao.ENVIADO);
+        assertThat(gravada.getVersaoIdCatalogo()).isEqualTo("v1");
+        assertThat(gravada.getEstagioCatalogo()).isEqualTo("NENHUM");
+        assertThat(promocoes.estagiosNoCatalogo()).containsExactly(entry(id, "NENHUM"));
+    }
+
+    @Test
+    void registrarNoCatalogoDizSeAlgoMudou() {
+        Long id = execucaoSimples();
+        promocoes.registrar(id, "churn-classifier", TarefaML.CLASSIFICACAO);
+        promocoes.registrarNoCatalogo(id, "v1", "NENHUM");
+
+        assertThat(promocoes.registrarNoCatalogo(id, "v1", "NENHUM")).isFalse();
+        assertThat(promocoes.registrarNoCatalogo(id, "v1", "STAGING")).isTrue();
+        assertThat(promocoes.estagiosNoCatalogo()).containsExactly(entry(id, "STAGING"));
+    }
+
+    @Test
+    void registrarNoCatalogoSemPromocaoNaoMudaNada() {
+        Long semPromocao = execucaoSimples();
+
+        assertThat(promocoes.registrarNoCatalogo(semPromocao, "v1", "NENHUM")).isFalse();
+        assertThat(promocoes.registrarNoCatalogo(999L, "v1", "NENHUM")).isFalse();
+        assertThat(promocoes.estagiosNoCatalogo()).isEmpty();
+    }
+
+    @Test
     void situacaoSoTrazAsExecucoesPromovidas() {
         Long promovida = execucaoSimples();
         execucaoSimples();

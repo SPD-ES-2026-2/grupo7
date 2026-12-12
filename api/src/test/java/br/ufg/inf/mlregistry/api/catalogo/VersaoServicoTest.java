@@ -158,6 +158,21 @@ class VersaoServicoTest {
         return modelos.findById(modeloId).orElseThrow().ultimaVersao();
     }
 
+    @Test
+    void buscaVersoesPelaOrigem() {
+        Versao da42 = servico.criar(modeloId, requisicao(ORIGEM, List.of()));
+        Versao da7 = servico.criar(modeloId, requisicao(new OrigemRequisicao("instalacao-a", 7L, "evento-7"),
+                List.of()));
+        servico.criar(modeloId, requisicao(new OrigemRequisicao("instalacao-b", 42L, "evento-b"), List.of()));
+        servico.criar(modeloId, requisicao(null, List.of()));
+
+        assertThat(servico.porOrigem("instalacao-a", 42L)).extracting(Versao::id).containsExactly(da42.id());
+        assertThat(servico.porOrigem("instalacao-a", null)).extracting(Versao::id)
+                .containsExactly(da7.id(), da42.id());
+        assertThat(servico.porOrigem("instalacao-a", 99L)).isEmpty();
+        assertThat(servico.porOrigem("instalacao-c", null)).isEmpty();
+    }
+
     private static VersaoRequisicao requisicao(OrigemRequisicao origem, List<DatasetUsado> datasets) {
         return new VersaoRequisicao("artefatos/churn/execucao-42.joblib", Map.of("auc", 0.91),
                 Map.of("max_depth", "6"), datasets, origem);

@@ -27,6 +27,7 @@
         <module>api</module>
         <module>desktop</module>
         <module>integrador</module>
+        <module>e2e</module>
     </modules>
 
     <properties>
@@ -37,6 +38,7 @@
         <exec-maven-plugin.version>3.7.0</exec-maven-plugin.version>
         <springdoc.version>3.1.1</springdoc.version>
         <camel.version>4.22.3</camel.version>
+        <jacoco.version>0.8.16</jacoco.version>
     </properties>
 
     <dependencyManagement>
@@ -71,4 +73,29 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <build>
+        <plugins>
+            <!-- Cobertura dos testes: o agente entra no surefire e o relatório sai em target/site/jacoco no verify. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>agente</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>relatorio</id>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>

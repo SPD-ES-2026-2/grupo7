@@ -164,6 +164,22 @@ class ClienteCatalogoTest {
     }
 
     @Test
+    void versaoEncontradaPelaOrigem() {
+        respostas.put("GET /versoes", new Resposta(200,
+                "[{\"id\":\"v7\",\"modeloId\":\"m1\",\"numero\":3,\"estagio\":\"STAGING\"}]"));
+
+        assertThat(cliente.versaoPorOrigem("instalação a", 42)).contains(new VersaoRegistrada("v7", 3, Estagio.STAGING));
+        assertThat(recebidas.getFirst().alvo()).isEqualTo("/versoes?instalacaoId=instala%C3%A7%C3%A3o%20a&execucaoId=42");
+    }
+
+    @Test
+    void origemSemVersaoVemVazia() {
+        respostas.put("GET /versoes", new Resposta(200, "[]"));
+
+        assertThat(cliente.versaoPorOrigem(INSTALACAO, 42)).isEmpty();
+    }
+
+    @Test
     void respostaDeErroTrazOStatusEODetalheDoProblema() {
         respostas.put("POST /modelos/m1/versoes", new Resposta(409,
                 "{\"title\":\"Conflito\",\"status\":409,\"detail\":\"A execução 42 já foi registrada como versão.\"}"));
@@ -171,6 +187,17 @@ class ClienteCatalogoTest {
         assertThatThrownBy(() -> cliente.criarVersao("m1", evento(42)))
                 .isInstanceOfSatisfying(RespostaDeErroException.class, e -> assertThat(e.getStatus()).isEqualTo(409))
                 .hasMessage("POST /modelos/m1/versoes respondeu 409: A execução 42 já foi registrada como versão.");
+    }
+
+    @Test
+    void erroDeValidacaoTrazOsCamposInvalidos() {
+        respostas.put("POST /datasets", new Resposta(400, "{\"title\":\"Requisição inválida\",\"status\":400,"
+                + "\"detail\":\"Um ou mais campos estão inválidos.\",\"campos\":{\"nome\":\"não deve estar em branco\","
+                + "\"versao\":\"não deve estar em branco\"}}"));
+
+        assertThatThrownBy(() -> cliente.cadastrarDataset(dataset(null, HASH_A, PapelDataset.TREINO)))
+                .hasMessage("POST /datasets respondeu 400: Um ou mais campos estão inválidos. "
+                        + "(nome: não deve estar em branco; versao: não deve estar em branco)");
     }
 
     @Test

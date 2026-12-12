@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# Saída padrão do gerador
+data/

@@ -87,6 +87,14 @@ class BancoSqliteTest {
     }
 
     @Test
+    void recusaMetricaDeExecucaoInexistente() throws SQLException {
+        assertThatThrownBy(() -> executar("INSERT INTO metrica (execucao_id, chave, valor) VALUES (999, 'auc', 0.91)"))
+                .isInstanceOf(SQLException.class)
+                .hasMessageContaining("FOREIGN KEY");
+        assertThat(consultarInteiro("SELECT count(*) FROM metrica")).isZero();
+    }
+
+    @Test
     void apagarUmProjetoApagaSeusExperimentos() throws SQLException {
         Long projetoId = banco.emTransacao(em -> {
             Projeto projeto = new Projeto("churn", null, CRIACAO);
