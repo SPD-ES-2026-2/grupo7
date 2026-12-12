@@ -7,6 +7,7 @@ import br.ufg.inf.mlregistry.comum.TarefaML;
 import br.ufg.inf.mlregistry.desktop.infra.BancoSqlite;
 import br.ufg.inf.mlregistry.desktop.modelo.Experimento;
 import br.ufg.inf.mlregistry.desktop.modelo.Projeto;
+import br.ufg.inf.mlregistry.desktop.modelo.Promocao;
 import br.ufg.inf.mlregistry.desktop.modelo.StatusPromocao;
 import br.ufg.inf.mlregistry.desktop.promocao.ResultadoPromocao.Entrega;
 import br.ufg.inf.mlregistry.desktop.repositorio.DadosExecucao;
@@ -126,6 +127,103 @@ class ServicoPromocaoTest {
         assertThatThrownBy(() -> servico.promover(execucaoId, "churn-classifier", TarefaML.CLASSIFICACAO))
                 .isInstanceOf(RegistroRepetidoException.class);
         assertThat(publicados).hasSize(1);
+    }
+
+    @Test
+    void reenvioPublicaOMesmoEventoEMarcaEnviada() {
+        Promocao pendente = promocoes.registrar(execucaoId, "churn-classifier", TarefaML.CLASSIFICACAO);
+
+        ResultadoReenvio resultado = servicoQueEntregaA(1).reenviarPendentes();
+
+        assertThat(publicados).containsExactly(pendente.getEventoJson());
+        assertThat(promocoes.situacaoPorExecucao()).containsEntry(execucaoId, StatusPromocao.ENVIADO);
+        assertThat(resultado).isEqualTo(new ResultadoReenvio(1, 1, null));
+        assertThat(resultado.mensagem()).isEqualTo("1 de 1 promoção pendente reenviada.");
+    }
+
+    @Test
+    void reenvioPassaPorTodasAsPendentesDaMaisAntigaParaAMaisNova() {
+        Promocao primeira = promocoes.registrar(execucaoId, "churn-classifier", TarefaML.CLASSIFICACAO);
+        Promocao segunda = promocoes.registrar(outraExecucao(), "churn-classifier", TarefaML.CLASSIFICACAO);
+
+        ResultadoReenvio resultado = servicoQueEntregaA(1).reenviarPendentes();
+
+        assertThat(publicados).containsExactly(primeira.getEventoJson(), segunda.getEventoJson());
+        assertThat(promocoes.pendentes()).isEmpty();
+        assertThat(resultado.mensagem()).isEqualTo("2 de 2 promoções pendentes reenviadas.");
+    }
+
+    @Test
+    void semAssinanteOReenvioParaNaPrimeira() {
+        promocoes.registrar(execucaoId, "churn-classifier", TarefaML.CLASSIFICACAO);
+        promocoes.registrar(outraExecucao(), "churn-classifier", TarefaML.CLASSIFICACAO);
+
+        ResultadoReenvio resultado = servicoQueEntregaA(0).reenviarPendentes();
+
+        assertThat(publicados).hasSize(1);
+        assertThat(promocoes.pendentes()).hasSize(2);
+        assertThat(resultado).isEqualTo(new ResultadoReenvio(2, 0, Entrega.SEM_ASSINANTE));
+        assertThat(resultado.mensagem()).isEqualTo("0 de 2 promoções pendentes reenviadas. "
+                + "Nenhum integrador recebeu o evento. As outras continuam pendentes.");
+    }
+
+    @Test
+    void comORedisForaDoArOReenvioParaEAsPendentesContinuam() {
+        promocoes.registrar(execucaoId, "churn-classifier", TarefaML.CLASSIFICACAO);
+        promocoes.registrar(outraExecucao(), "churn-classifier", TarefaML.CLASSIFICACAO);
+        List<String> tentativas = new ArrayList<>();
+        ServicoPromocao servico = new ServicoPromocao(promocoes, json -> {
+            tentativas.add(json);
+            if (tentativas.size() == 2) {
+                throw new PublicacaoFalhouException("Redis fora do ar", new IllegalStateException());
+            }
+            return 1;
+        });
+
+        ResultadoReenvio resultado = servico.reenviarPendentes();
+
+        assertThat(resultado).isEqualTo(new ResultadoReenvio(2, 1, Entrega.REDIS_FORA_DO_AR));
+        assertThat(promocoes.pendentes()).hasSize(1);
+        assertThat(resultado.mensagem()).isEqualTo("1 de 2 promoções pendentes reenviadas. "
+                + "O Redis não respondeu. As outras continuam pendentes.");
+    }
+
+    @Test
+    void falhaAoRegistrarUmEnvioNaoParaOReenvio() {
+        Promocao primeira = promocoes.registrar(execucaoId, "churn-classifier", TarefaML.CLASSIFICACAO);
+        promocoes.registrar(outraExecucao(), "churn-classifier", TarefaML.CLASSIFICACAO);
+        ServicoPromocao servico = new ServicoPromocao(promocoes, json -> {
+            publicados.add(json);
+            if (publicados.size() == 1) {
+                promocoes.remover(primeira.getId());
+            }
+            return 1;
+        });
+
+        ResultadoReenvio resultado = servico.reenviarPendentes();
+
+        assertThat(publicados).hasSize(2);
+        assertThat(resultado).isEqualTo(new ResultadoReenvio(2, 1, null));
+        assertThat(resultado.mensagem()).isEqualTo("1 de 2 promoções pendentes reenviadas. "
+                + "O envio de alguma delas não foi registrado. As outras continuam pendentes.");
+    }
+
+    @Test
+    void semPendentesNadaEPublicado() {
+        servicoQueEntregaA(1).promover(execucaoId, "churn-classifier", TarefaML.CLASSIFICACAO);
+        publicados.clear();
+
+        ResultadoReenvio resultado = servicoQueEntregaA(1).reenviarPendentes();
+
+        assertThat(publicados).isEmpty();
+        assertThat(resultado.completo()).isTrue();
+        assertThat(resultado.mensagem()).isEqualTo("Nenhuma promoção pendente para reenviar.");
+    }
+
+    private Long outraExecucao() {
+        Long experimentoId = new ExecucaoRepositorio(banco).dados(execucaoId).orElseThrow().experimentoId();
+        return new ExecucaoRepositorio(banco).criar(new DadosExecucao(experimentoId, "lightgbm", "CONCLUIDA", null,
+                null, "artefatos/churn-lgbm.joblib", Map.of(), Map.of(), List.of())).getId();
     }
 
     private ServicoPromocao servicoQueEntregaA(long assinantes) {

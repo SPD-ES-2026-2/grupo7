@@ -77,6 +77,14 @@ public class PromocaoRepositorio extends Repositorio<Promocao, Long> {
         });
     }
 
+    /** Promoções ainda não recebidas por nenhum assinante, da mais antiga para a mais nova. */
+    public List<Promocao> pendentes() {
+        return ler(em -> em.createQuery("select p from Promocao p where p.status = :status "
+                        + "order by p.criadaEm, p.id", Promocao.class)
+                .setParameter("status", StatusPromocao.PENDENTE)
+                .getResultList());
+    }
+
     /** Situação da promoção de cada execução promovida, pelo id da execução. */
     public Map<Long, StatusPromocao> situacaoPorExecucao() {
         return ler(em -> em.createQuery("select p.execucao.id, p.status from Promocao p", Object[].class)
