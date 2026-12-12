@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
 /**
- * Na entrega parcial, o integrador confere o evento e o registra no log (seção 4.6).
+ * O integrador confere cada mensagem e registra o evento no log antes de seguir para o catálogo (seção 4.6).
  */
 class ProcessadorDeEventosTest {
 
@@ -45,7 +45,7 @@ class ProcessadorDeEventosTest {
     void eventoValidoEAceitoERegistradoNoLog() {
         EventoVersaoPromovida evento = evento(EventoVersaoPromovida.TIPO, EventoVersaoPromovida.VERSAO_ESQUEMA);
 
-        assertThat(processador.processar(EventosJson.escrever(evento))).isTrue();
+        assertThat(processador.validar(EventosJson.escrever(evento))).isPresent();
 
         assertThat(log.list).singleElement().satisfies(linha -> {
             assertThat(linha.getLevel()).isEqualTo(Level.INFO);
@@ -56,7 +56,7 @@ class ProcessadorDeEventosTest {
 
     @Test
     void jsonInvalidoViraAvisoSemDerrubarOProcesso() {
-        assertThat(processador.processar("{ isto não é json")).isFalse();
+        assertThat(processador.validar("{ isto não é json")).isEmpty();
 
         assertThat(log.list).singleElement().satisfies(linha -> {
             assertThat(linha.getLevel()).isEqualTo(Level.WARN);
@@ -66,7 +66,7 @@ class ProcessadorDeEventosTest {
 
     @Test
     void mensagemNullViraAviso() {
-        assertThat(processador.processar("null")).isFalse();
+        assertThat(processador.validar("null")).isEmpty();
 
         assertThat(log.list).singleElement().satisfies(linha -> {
             assertThat(linha.getLevel()).isEqualTo(Level.WARN);
@@ -79,7 +79,7 @@ class ProcessadorDeEventosTest {
     void tipoDesconhecidoEIgnorado() {
         EventoVersaoPromovida evento = evento("VersaoArquivada", EventoVersaoPromovida.VERSAO_ESQUEMA);
 
-        assertThat(processador.processar(EventosJson.escrever(evento))).isFalse();
+        assertThat(processador.validar(EventosJson.escrever(evento))).isEmpty();
 
         assertThat(log.list).singleElement().satisfies(linha -> {
             assertThat(linha.getLevel()).isEqualTo(Level.WARN);
@@ -92,7 +92,7 @@ class ProcessadorDeEventosTest {
     void versaoDeEsquemaDesconhecidaEIgnorada() {
         EventoVersaoPromovida evento = evento(EventoVersaoPromovida.TIPO, 2);
 
-        assertThat(processador.processar(EventosJson.escrever(evento))).isFalse();
+        assertThat(processador.validar(EventosJson.escrever(evento))).isEmpty();
 
         assertThat(log.list).singleElement().satisfies(linha -> {
             assertThat(linha.getLevel()).isEqualTo(Level.WARN);

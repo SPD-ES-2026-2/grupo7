@@ -113,6 +113,19 @@ class PromocaoRepositorioTest {
     }
 
     @Test
+    void execucaoSemArtefatoNaoEPromovida() {
+        Long semArtefato = execucaoComArtefato(null);
+        Long emBranco = execucaoComArtefato("  ");
+
+        assertThatThrownBy(() -> promocoes.registrar(semArtefato, "churn-classifier", TarefaML.CLASSIFICACAO))
+                .isInstanceOf(ExecucaoSemArtefatoException.class)
+                .hasMessageStartingWith("A execução nº " + semArtefato + " não tem URI de artefato.");
+        assertThatThrownBy(() -> promocoes.registrar(emBranco, "churn-classifier", TarefaML.CLASSIFICACAO))
+                .isInstanceOf(ExecucaoSemArtefatoException.class);
+        assertThat(promocoes.listarTodos()).isEmpty();
+    }
+
+    @Test
     void marcarEnviadaTrocaASituacao() {
         Long id = execucaoSimples();
         Promocao promocao = promocoes.registrar(id, "churn-classifier", TarefaML.CLASSIFICACAO);
@@ -159,7 +172,11 @@ class PromocaoRepositorioTest {
     }
 
     private Long execucaoSimples() {
-        return execucoes.criar(new DadosExecucao(baseline.getId(), "xgboost", "CONCLUIDA", null, null, null,
+        return execucaoComArtefato("artefatos/simples.joblib");
+    }
+
+    private Long execucaoComArtefato(String artefatoUri) {
+        return execucoes.criar(new DadosExecucao(baseline.getId(), "xgboost", "CONCLUIDA", null, null, artefatoUri,
                 Map.of(), Map.of(), List.of())).getId();
     }
 }

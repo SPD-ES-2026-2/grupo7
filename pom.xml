@@ -36,10 +36,19 @@
         <javafx-maven-plugin.version>0.0.8</javafx-maven-plugin.version>
         <exec-maven-plugin.version>3.7.0</exec-maven-plugin.version>
         <springdoc.version>3.1.1</springdoc.version>
+        <camel.version>4.22.3</camel.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <!-- O Spring Boot não gerencia as versões do Camel, que vêm do BOM do próprio Camel. -->
+            <dependency>
+                <groupId>org.apache.camel</groupId>
+                <artifactId>camel-bom</artifactId>
+                <version>${camel.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>br.ufg.inf.mlregistry</groupId>
                 <artifactId>comum</artifactId>

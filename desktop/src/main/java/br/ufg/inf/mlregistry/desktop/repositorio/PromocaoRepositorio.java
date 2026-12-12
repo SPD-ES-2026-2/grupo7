@@ -44,11 +44,15 @@ public class PromocaoRepositorio extends Repositorio<Promocao, Long> {
      *
      * @throws RegistroInexistenteException se a execução não existir mais
      * @throws RegistroRepetidoException    se a execução já tiver sido promovida
+     * @throws ExecucaoSemArtefatoException se a execução não tiver URI de artefato
      */
     public Promocao registrar(Long execucaoId, String modeloNome, TarefaML tarefa) {
         try {
             return gravar(em -> {
                 Execucao execucao = comExperimentoEProjeto(em, execucaoId);
+                if (execucao.getArtefatoUri() == null || execucao.getArtefatoUri().isBlank()) {
+                    throw new ExecucaoSemArtefatoException(execucaoId);
+                }
                 EventoVersaoPromovida evento = EventoVersaoPromovida.novo(
                         dadosDoEvento(em, execucao, modeloNome, tarefa), relogio);
                 Promocao promocao = new Promocao(execucao, evento.eventoId(), EventosJson.escrever(evento),

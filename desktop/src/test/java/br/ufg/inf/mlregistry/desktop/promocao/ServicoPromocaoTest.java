@@ -48,7 +48,7 @@ class ServicoPromocaoTest {
         Projeto churn = new ProjetoRepositorio(banco).salvar(new Projeto("churn", null, LocalDateTime.now()));
         Experimento baseline = new ExperimentoRepositorio(banco).salvar(new Experimento(churn, "baseline", null));
         execucaoId = new ExecucaoRepositorio(banco).criar(new DadosExecucao(baseline.getId(), "xgboost",
-                "CONCLUIDA", null, null, null, Map.of(), Map.of("auc", 0.91), List.of())).getId();
+                "CONCLUIDA", null, null, "artefatos/churn.joblib", Map.of(), Map.of("auc", 0.91), List.of())).getId();
         promocoes = new PromocaoRepositorio(banco, instalacaoId, relogio);
     }
 
