@@ -21,7 +21,7 @@ Em cada passo, mostra uma das metas da seção 2.3. As falhas entram depois que 
 | 7 | Idempotência |
 | 8 | Tratamento de falhas |
 
-A seção 7.3 registra o ensaio, com o resultado de cada passo.
+A seção 7.3 registra o ensaio, com o resultado de cada passo, e a seção 7.4 traz o vídeo da demonstração.
 
 ## 7.1 Preparação
 
@@ -179,3 +179,25 @@ O ensaio seguiu o roteiro com Docker, a API, o integrador, o gerador e a janela 
 - **Passo 6:** o reenvio aconteceu ao abrir o desktop, e não pelo botão **Reenviar pendentes**. Os dois chamam o mesmo serviço.
 
 **Ajuste no roteiro:** na largura padrão da janela, a coluna Promoção fica fora da área visível. Por isso a seção 7.1 pede para maximizar a janela.
+
+## 7.4 Vídeo da demonstração
+
+O arquivo [`docs/video/demonstracao.mp4`](video/demonstracao.mp4) mostra os nove passos da seção 7.2. Foi gravado em 12/12/2026, tem 3 min 54 s e está em 1920x1080.
+
+**O que aparece na tela**
+- À esquerda, a janela real do desktop.
+- À direita, o terminal, com os comandos e as respostas da API, e o log do integrador.
+- No alto, o passo e o que ele mostra. Embaixo, o estado do Redis, do MongoDB, da API, do integrador e do desktop.
+
+**Como foi gravado**
+- Os passos foram acionados por um programa do mesmo tipo do usado no ensaio (seção 7.3), que preenche os campos e aciona os botões pelo JavaFX. Cada quadro é uma captura da janela, e o ffmpeg juntou os quadros no MP4.
+- A API, o integrador, o gerador e o `redis-cli` rodaram de verdade, com um catálogo separado, `mlregistry_video`. O terminal e o log mostram a saída real deles.
+
+**Diferenças em relação à apresentação**
+- **Escolha do arquivo:** o seletor nativo não aparece. Um aviso mostra o arquivo escolhido, e o hash é calculado pelo próprio código do desktop. O caminho foi passado relativo ao repositório (`gerador/data/...`), e não absoluto.
+- **Passo 4:** as requisições aparecem no terminal, no lugar do Swagger UI. Ids e hashes vêm abreviados, menos o `eventoId` do passo 6, que aparece inteiro para comparar com o do SQLite.
+- **Passo 9:** a última execução do CI aparece pelo `gh run list`, e os testes ponta a ponta e o `docs/openapi.yaml` aparecem pelo `ls`. Os testes não rodam no vídeo.
+- **Janela:** a janela foi aumentada, e a divisória e as larguras das colunas da tela de Execuções foram ajustadas, para a coluna Promoção caber inteira.
+- **Tempo:** a espera da API subindo de novo, no passo 8, foi cortada.
+
+As duas diferenças do ensaio não se repetem no vídeo. No passo 6, o reenvio é pelo botão **Reenviar pendentes**. No passo 8, o desktop fica aberto e recebe o retorno pelo canal.

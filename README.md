@@ -24,7 +24,7 @@ cd gerador && uv run gerador  # grava os Parquet e o manifesto em gerador/data
 mvn -pl integrador exec:java -Dexec.args=reprocessar   # passa de novo pela rota os eventos da fila de erros
 ```
 
-O desktop grava em `~/.mlregistry/mlregistry.db`. Para usar outro arquivo: `mvn -pl desktop javafx:run -Dmlregistry.db=/caminho/arquivo.db`. O desktop e o integrador usam o Redis em `redis://localhost:6379` e a API em `http://localhost:8080`. Para outros endereços, acrescente `-Dmlregistry.redis=redis://host:porta` ou `-Dmlregistry.api=http://host:porta`. Com a API no ar, o Swagger UI fica em <http://localhost:8080/swagger-ui.html>, e a especificação exportada está em [docs/openapi.yaml](docs/openapi.yaml). Os detalhes estão na seção 5, e o roteiro da demonstração, na seção 7.
+O desktop grava em `~/.mlregistry/mlregistry.db`. Para usar outro arquivo: `mvn -pl desktop javafx:run -Dmlregistry.db=/caminho/arquivo.db`. O desktop e o integrador usam o Redis em `redis://localhost:6379` e a API em `http://localhost:8080`. Para outros endereços, acrescente `-Dmlregistry.redis=redis://host:porta` ou `-Dmlregistry.api=http://host:porta`. Com a API no ar, o Swagger UI fica em <http://localhost:8080/swagger-ui.html>, e a especificação exportada está em [docs/openapi.yaml](docs/openapi.yaml). Os detalhes estão na seção 5, e o roteiro da demonstração, na seção 7. O vídeo da demonstração está em [docs/video/demonstracao.mp4](docs/video/demonstracao.mp4).
 
 ## Documentação
 
