@@ -85,6 +85,28 @@ public class PromocaoRepositorio extends Repositorio<Promocao, Long> {
                 .getResultList());
     }
 
+    /**
+     * Grava na promoção da execução a versão e o estágio que ela ganhou no catálogo.
+     *
+     * @return se algo mudou; {@code false} também quando a execução não tem promoção nesta instalação
+     */
+    public boolean registrarNoCatalogo(long execucaoId, String versaoId, String estagio) {
+        return gravar(em -> em.createQuery("select p from Promocao p where p.execucao.id = :id", Promocao.class)
+                .setParameter("id", execucaoId)
+                .getResultStream()
+                .findFirst()
+                .map(promocao -> promocao.registrarNoCatalogo(versaoId, estagio))
+                .orElse(false));
+    }
+
+    /** Estágio no catálogo de cada execução cuja versão já é conhecida, pelo id da execução. */
+    public Map<Long, String> estagiosNoCatalogo() {
+        return ler(em -> em.createQuery("select p.execucao.id, p.estagioCatalogo from Promocao p "
+                        + "where p.estagioCatalogo is not null", Object[].class)
+                .getResultStream()
+                .collect(Collectors.toUnmodifiableMap(linha -> (Long) linha[0], linha -> (String) linha[1])));
+    }
+
     /** Situação da promoção de cada execução promovida, pelo id da execução. */
     public Map<Long, StatusPromocao> situacaoPorExecucao() {
         return ler(em -> em.createQuery("select p.execucao.id, p.status from Promocao p", Object[].class)
