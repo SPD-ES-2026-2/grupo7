@@ -1,0 +1,656 @@
+openapi: 3.1.0
+info:
+  description: "Catálogo de modelos, versões e datasets do MLRegistry. Erros seguem\
+    \ a RFC 9457 (application/problem+json)."
+  title: MLRegistry API
+  version: 0.1.0
+servers:
+- description: API local (mvn -pl api spring-boot:run)
+  url: http://localhost:8080
+tags:
+- description: Modelos do catálogo
+  name: Modelos
+- description: Datasets usados no treino das versões
+  name: Datasets
+- description: Versões de modelo e ciclo de estágio
+  name: Versões
+paths:
+  /datasets:
+    get:
+      operationId: listar_2
+      parameters:
+      - in: query
+        name: hashSha256
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Dataset"
+          description: OK
+      summary: "Lista datasets, com filtro opcional por hash"
+      tags:
+      - Datasets
+    post:
+      operationId: criar_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatasetRequisicao"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dataset"
+          description: Dataset cadastrado
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Campos inválidos
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Nome e versão ou hash já cadastrados
+      summary: Cadastra um dataset
+      tags:
+      - Datasets
+  /modelos:
+    get:
+      operationId: listar
+      parameters:
+      - in: query
+        name: nome
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Modelo"
+          description: OK
+      summary: "Lista modelos, com filtro opcional por nome"
+      tags:
+      - Modelos
+    post:
+      operationId: criar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModeloRequisicao"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Modelo"
+          description: Modelo criado
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Campos inválidos
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Já existe um modelo com esse nome
+      summary: Cria um modelo
+      tags:
+      - Modelos
+  /modelos/{id}:
+    delete:
+      operationId: remover
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Modelo removido
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Modelo não encontrado
+      summary: Remove um modelo e todas as suas versões
+      tags:
+      - Modelos
+    get:
+      operationId: buscar
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Modelo"
+          description: Modelo encontrado
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Modelo não encontrado
+      summary: Consulta um modelo
+      tags:
+      - Modelos
+    put:
+      operationId: atualizar
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModeloRequisicao"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Modelo"
+          description: Modelo alterado
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Campos inválidos
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Modelo não encontrado
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Já existe outro modelo com esse nome
+      summary: "Altera nome, tarefa, descrição e projeto de um modelo"
+      tags:
+      - Modelos
+  /modelos/{modeloId}/versoes:
+    get:
+      operationId: listar_1
+      parameters:
+      - in: path
+        name: modeloId
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: estagio
+        required: false
+        schema:
+          type: string
+          enum:
+          - NENHUM
+          - STAGING
+          - PRODUCTION
+          - ARCHIVED
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Versao"
+          description: Versões em ordem de número
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Estágio desconhecido no filtro
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Modelo não encontrado
+      summary: "Lista as versões de um modelo, com filtro opcional por estágio"
+      tags:
+      - Versões
+    post:
+      operationId: criar_1
+      parameters:
+      - in: path
+        name: modeloId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersaoRequisicao"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Versao"
+          description: Versão criada
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Campos inválidos
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Modelo não encontrado ou dataset não cadastrado
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: A execução de origem já virou versão
+      summary: Cria uma versão em NENHUM; a origem é opcional
+      tags:
+      - Versões
+  /versoes:
+    get:
+      operationId: listarPorOrigem
+      parameters:
+      - in: query
+        name: instalacaoId
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: execucaoId
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Versao"
+          description: Versões em ordem de execução; lista vazia se não houver
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: "instalacaoId ausente ou em branco, ou execucaoId não numé\
+            rico"
+      summary: "Busca as versões pela origem: a instalação do desktop e, opcionalmente,\
+        \ a execução"
+      tags:
+      - Versões
+  /versoes/{id}:
+    get:
+      operationId: buscar_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Versao"
+          description: Versão encontrada
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Versão não encontrada
+      summary: Consulta uma versão
+      tags:
+      - Versões
+  /versoes/{id}/estagio:
+    patch:
+      operationId: mudarEstagio
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MudancaDeEstagio"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Versao"
+          description: Estágio alterado
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Estágio ausente ou desconhecido
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Versão não encontrada
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: A versão foi alterada por outra requisição ao mesmo tempo
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problema"
+          description: Transição fora do ciclo de estágios
+      summary: Muda o estágio de uma versão
+      tags:
+      - Versões
+components:
+  schemas:
+    Dataset:
+      type: object
+      properties:
+        caminho:
+          type: string
+        hashSha256:
+          type: string
+        id:
+          type: string
+        nome:
+          type: string
+        numLinhas:
+          type: integer
+          format: int64
+        versao:
+          type: string
+    DatasetRef:
+      type: object
+      properties:
+        hashSha256:
+          type: string
+        id:
+          type: string
+        nome:
+          type: string
+        papel:
+          type: string
+          enum:
+          - TREINO
+          - VALIDACAO
+          - TESTE
+        versao:
+          type: string
+    DatasetRequisicao:
+      type: object
+      properties:
+        caminho:
+          type: string
+          maxLength: 500
+          minLength: 0
+        hashSha256:
+          type: string
+          pattern: "[0-9a-f]{64}"
+        nome:
+          type: string
+          maxLength: 100
+          minLength: 0
+        numLinhas:
+          type: integer
+          format: int64
+          minimum: 0
+        versao:
+          type: string
+          maxLength: 50
+          minLength: 0
+      required:
+      - caminho
+      - hashSha256
+      - nome
+      - versao
+    DatasetUsado:
+      type: object
+      properties:
+        hashSha256:
+          type: string
+          pattern: "[0-9a-f]{64}"
+        papel:
+          type: string
+          enum:
+          - TREINO
+          - VALIDACAO
+          - TESTE
+      required:
+      - hashSha256
+      - papel
+    Modelo:
+      type: object
+      properties:
+        criadoEm:
+          type: string
+          format: date-time
+        descricao:
+          type: string
+        id:
+          type: string
+        nome:
+          type: string
+        projeto:
+          type: string
+        tarefa:
+          type: string
+          enum:
+          - CLASSIFICACAO
+          - REGRESSAO
+          - CLUSTERING
+          - NLP
+          - VISAO
+          - OUTRA
+        ultimaVersao:
+          type: integer
+          format: int32
+    ModeloRequisicao:
+      type: object
+      properties:
+        descricao:
+          type: string
+          maxLength: 500
+          minLength: 0
+        nome:
+          type: string
+          maxLength: 100
+          minLength: 0
+        projeto:
+          type: string
+          maxLength: 100
+          minLength: 0
+        tarefa:
+          type: string
+          enum:
+          - CLASSIFICACAO
+          - REGRESSAO
+          - CLUSTERING
+          - NLP
+          - VISAO
+          - OUTRA
+      required:
+      - nome
+      - tarefa
+    MudancaDeEstagio:
+      type: object
+      properties:
+        estagio:
+          type: string
+          enum:
+          - NENHUM
+          - STAGING
+          - PRODUCTION
+          - ARCHIVED
+      required:
+      - estagio
+    Origem:
+      type: object
+      properties:
+        eventoId:
+          type: string
+        execucaoId:
+          type: integer
+          format: int64
+        instalacaoId:
+          type: string
+    OrigemRequisicao:
+      type: object
+      properties:
+        eventoId:
+          type: string
+          maxLength: 100
+          minLength: 0
+        execucaoId:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        instalacaoId:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - execucaoId
+      - instalacaoId
+    Problema:
+      type: object
+      description: Erro no formato da RFC 9457
+      properties:
+        campos:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Nos erros de validação, a mensagem de cada campo inválido"
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        status:
+          type: integer
+          format: int32
+        title:
+          type: string
+        type:
+          type: string
+          format: uri
+    Versao:
+      type: object
+      properties:
+        artefatoUri:
+          type: string
+        criadaEm:
+          type: string
+          format: date-time
+        datasets:
+          type: array
+          items:
+            $ref: "#/components/schemas/DatasetRef"
+        estagio:
+          type: string
+          enum:
+          - NENHUM
+          - STAGING
+          - PRODUCTION
+          - ARCHIVED
+        id:
+          type: string
+        metricasResumo:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        modeloId:
+          type: string
+        numero:
+          type: integer
+          format: int32
+        origem:
+          $ref: "#/components/schemas/Origem"
+        parametros:
+          type: object
+          additionalProperties:
+            type: string
+        revisao:
+          type: integer
+          format: int64
+    VersaoRequisicao:
+      type: object
+      properties:
+        artefatoUri:
+          type: string
+          maxLength: 500
+          minLength: 0
+        datasets:
+          type: array
+          items:
+            $ref: "#/components/schemas/DatasetUsado"
+        metricasResumo:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        origem:
+          $ref: "#/components/schemas/OrigemRequisicao"
+        parametros:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - artefatoUri
