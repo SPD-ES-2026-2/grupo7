@@ -30,21 +30,20 @@ Cada PR aponta para a branch da tarefa de que depende, para que o diff mostre s�
 | F2 Idempotência | [#27](https://github.com/SPD-ES-2026-2/grupo7/issues/27) | [#28](https://github.com/SPD-ES-2026-2/grupo7/pull/28) | 11/12/2026 | F1 | Mesclado na branch da F1 |
 | F3 Novas tentativas e fila de erros | [#29](https://github.com/SPD-ES-2026-2/grupo7/issues/29) | [#30](https://github.com/SPD-ES-2026-2/grupo7/pull/30) | 11/12/2026 | F2 | Mesclado na branch da F2 |
 | F4 Reenvio das pendentes | [#31](https://github.com/SPD-ES-2026-2/grupo7/issues/31) | [#32](https://github.com/SPD-ES-2026-2/grupo7/pull/32) | 11/12/2026 | F3 | Mesclado na branch da F3 |
-| F5 Retorno ao desktop | [#33](https://github.com/SPD-ES-2026-2/grupo7/issues/33) | [#34](https://github.com/SPD-ES-2026-2/grupo7/pull/34) | 11/12/2026 | F4 | Aberto |
-| F6 Gerador Parquet | [#35](https://github.com/SPD-ES-2026-2/grupo7/issues/35) | [#36](https://github.com/SPD-ES-2026-2/grupo7/pull/36) | 11/12/2026 | F5 | Aberto |
+| F5 Retorno ao desktop | [#33](https://github.com/SPD-ES-2026-2/grupo7/issues/33) | [#34](https://github.com/SPD-ES-2026-2/grupo7/pull/34) | 11/12/2026 | F4 | Mesclado na branch da F4 |
+| F6 Gerador Parquet | [#35](https://github.com/SPD-ES-2026-2/grupo7/issues/35) | [#36](https://github.com/SPD-ES-2026-2/grupo7/pull/36) | 11/12/2026 | F5 | Mesclado na branch da F5 |
 | F7 Testes ponta a ponta | [#37](https://github.com/SPD-ES-2026-2/grupo7/issues/37) | [#38](https://github.com/SPD-ES-2026-2/grupo7/pull/38) | 11/12/2026 | F6 | Mesclado na branch da F6 |
 | F8 CI, JaCoCo e `openapi.yaml` | [#39](https://github.com/SPD-ES-2026-2/grupo7/issues/39) | [#40](https://github.com/SPD-ES-2026-2/grupo7/pull/40) | 11/12/2026 | F7 | Mesclado na branch da F7 |
-| F9 Demonstração | [#41](https://github.com/SPD-ES-2026-2/grupo7/issues/41) | [#42](https://github.com/SPD-ES-2026-2/grupo7/pull/42) | 11/12/2026 | F8 | Aberto |
-| F10 Seções 4, 5 e 6, README e relatório | [#43](https://github.com/SPD-ES-2026-2/grupo7/issues/43) | [#44](https://github.com/SPD-ES-2026-2/grupo7/pull/44) | 11/12/2026 | F9 | Aberto |
+| F9 Demonstração | [#41](https://github.com/SPD-ES-2026-2/grupo7/issues/41) | [#42](https://github.com/SPD-ES-2026-2/grupo7/pull/42) | 11/12/2026 | F8 | Mesclado na branch da F8 |
+| F10 Seções 4, 5 e 6, README e relatório | [#43](https://github.com/SPD-ES-2026-2/grupo7/issues/43) | [#44](https://github.com/SPD-ES-2026-2/grupo7/pull/44) | 11/12/2026 | F9 | Mesclado na branch da F9 |
 
 Os PRs seguem a mesma pilha da entrega parcial: cada um aponta para a branch da tarefa anterior.
 
-**O que está na `main`.** Só a F1 está na `main`. Os PRs da F2, da F3, da F4, da F7 e da F8 foram mesclados na branch que era a base de cada um, e não na `main`. A última branch da pilha, a da F10, contém todas as tarefas.
+**Como a entrega chegou à `main`.** Só o PR da F1 tinha a `main` como base. Os outros foram mesclados na branch da tarefa anterior. A branch da F10, a última da pilha, contém todas as tarefas, e o [PR #45](https://github.com/SPD-ES-2026-2/grupo7/pull/45) a levou para a `main` de uma vez.
 
 **Efeitos de mesclar na branch de base:**
-- O "Closes" de um PR só fecha a issue quando ele é mesclado na branch padrão. Por isso as issues #27, #29, #31, #37 e #39 continuam abertas.
-- O PR #36, da F6, mostra também a F7, que foi mesclada na branch dele.
-- A correção do CI (`71e42a4`) entrou na branch da F8 depois do merge do #40. Ela chega à `main` junto com a F9.
+- O "Closes" de um PR só fecha a issue quando ele é mesclado na branch padrão. Por isso as issues da F2 à F10 ficaram abertas até o PR #45, que fecha todas.
+- A correção do CI (`71e42a4`) entrou na branch da F8 depois do merge do #40. Ela também chegou à `main` pelo PR #45.
 
 ## Contribuições
 
@@ -276,7 +275,7 @@ Pendências:
 
 ## Validação e pendências da entrega final
 
-A entrega final está **pronta para revisão**. As tarefas F1 a F10 têm pull request, e os 286 testes passam: 272 Java e 14 do gerador. O CI do PR #42 passou nos dois jobs.
+A entrega final está **pronta para revisão**. As tarefas F1 a F10 estão na `main`: a F1 pelo PR #26 e as demais pelo PR #45. Os 286 testes passam: 272 Java e 14 do gerador. O CI dos PRs #42 e #44 passou nos dois jobs.
 
 Cobertura do relatório agregado: 62,2% das linhas e 50,9% dos ramos. Sem as telas do desktop e o `IntegradorApp`, que só rodam como interface ou processo, os módulos ficam entre 95% e 98% das linhas (seção 6.3).
 
@@ -284,7 +283,6 @@ As oito metas da seção 2.3 estão cobertas por testes, como mostra a seção 6
 
 Pendências:
 
-- **Levar a pilha para a `main`.** Só a F1 está lá, como descrito no resumo acima. As issues #27, #29, #31, #37 e #39 continuam abertas pelo mesmo motivo.
 - **Alterar uma execução já promovida** continua permitido. O evento guardado não muda.
 - **Coluna Promoção:** fica fora da área visível na largura padrão da janela, como achado no ensaio da F9.
 - **`IntegradorApp`** não tem teste próprio. Um endereço malformado em `mlregistry.redis` ainda derruba o integrador com *stack trace*.
