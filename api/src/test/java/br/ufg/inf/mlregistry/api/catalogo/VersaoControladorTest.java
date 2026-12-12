@@ -115,6 +115,45 @@ class VersaoControladorTest {
     }
 
     @Test
+    void buscaVersoesPelaOrigem() throws Exception {
+        given(servico.porOrigem("instalacao-a", 42L)).willReturn(List.of(VERSAO));
+
+        mvc.perform(get("/versoes").param("instalacaoId", "instalacao-a").param("execucaoId", "42"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("v1"))
+                .andExpect(jsonPath("$[0].origem.execucaoId").value(42));
+    }
+
+    @Test
+    void buscaTodasAsVersoesDaInstalacao() throws Exception {
+        given(servico.porOrigem("instalacao-a", null)).willReturn(List.of(VERSAO));
+
+        mvc.perform(get("/versoes").param("instalacaoId", "instalacao-a"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void buscaPelaOrigemSemInstalacaoDa400() throws Exception {
+        mvc.perform(get("/versoes").param("execucaoId", "42"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Informe o parâmetro instalacaoId."));
+    }
+
+    @Test
+    void buscaPelaOrigemComInstalacaoEmBrancoDa400() throws Exception {
+        mvc.perform(get("/versoes").param("instalacaoId", " "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Informe o instalacaoId da origem."));
+    }
+
+    @Test
+    void buscaPelaOrigemComExecucaoNaoNumericaDa400() throws Exception {
+        mvc.perform(get("/versoes").param("instalacaoId", "instalacao-a").param("execucaoId", "quarenta"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void buscaVersao() throws Exception {
         given(servico.buscar("v1")).willReturn(VERSAO);
 

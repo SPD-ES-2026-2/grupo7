@@ -19,6 +19,8 @@
         <mlregistry.db>${user.home}/.mlregistry/mlregistry.db</mlregistry.db>
         <!-- Redis em que o desktop publica as promoções; pode ser trocado com -Dmlregistry.redis=... -->
         <mlregistry.redis>redis://localhost:6379</mlregistry.redis>
+        <!-- API consultada ao abrir, para o retorno das promoções; pode ser trocada com -Dmlregistry.api=... -->
+        <mlregistry.api>http://localhost:8080</mlregistry.api>
     </properties>
 
     <dependencies>
@@ -50,6 +52,11 @@
             <groupId>io.lettuce</groupId>
             <artifactId>lettuce-core</artifactId>
         </dependency>
+        <!-- Lê a resposta da API de catálogo na sincronização do retorno (F5). -->
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -79,6 +86,7 @@
                     <options>
                         <option>-Dmlregistry.db=${mlregistry.db}</option>
                         <option>-Dmlregistry.redis=${mlregistry.redis}</option>
+                        <option>-Dmlregistry.api=${mlregistry.api}</option>
                     </options>
                 </configuration>
             </plugin>

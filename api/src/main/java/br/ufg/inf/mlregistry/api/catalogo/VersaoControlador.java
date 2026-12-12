@@ -1,5 +1,6 @@
 package br.ufg.inf.mlregistry.api.catalogo;
 
+import br.ufg.inf.mlregistry.api.erro.ParametroInvalidoException;
 import br.ufg.inf.mlregistry.comum.Estagio;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -51,6 +52,18 @@ public class VersaoControlador {
         URI local = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/versoes/{id}").buildAndExpand(criada.id()).toUri();
         return ResponseEntity.created(local).body(criada);
+    }
+
+    @GetMapping("/versoes")
+    @Operation(summary = "Busca as versões pela origem: a instalação do desktop e, opcionalmente, a execução")
+    @ApiResponse(responseCode = "200", description = "Versões em ordem de execução; lista vazia se não houver")
+    @ApiResponse(responseCode = "400", description = "instalacaoId ausente ou em branco, ou execucaoId não numérico")
+    public List<Versao> listarPorOrigem(@RequestParam String instalacaoId,
+            @RequestParam(required = false) Long execucaoId) {
+        if (instalacaoId.isBlank()) {
+            throw new ParametroInvalidoException("Informe o instalacaoId da origem.");
+        }
+        return servico.porOrigem(instalacaoId, execucaoId);
     }
 
     @GetMapping("/versoes/{id}")

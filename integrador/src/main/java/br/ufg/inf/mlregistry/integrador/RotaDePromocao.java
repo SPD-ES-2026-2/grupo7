@@ -2,6 +2,7 @@ package br.ufg.inf.mlregistry.integrador;
 
 import br.ufg.inf.mlregistry.comum.EventoVersaoPromovida;
 import br.ufg.inf.mlregistry.comum.EventoVersaoPromovida.DatasetDoEvento;
+import br.ufg.inf.mlregistry.comum.EventoVersaoRegistrada;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Objects;
@@ -19,6 +20,10 @@ import org.slf4j.LoggerFactory;
  * repetidos sem efeito duplicado: os dois primeiros consultam antes de cadastrar, e a origem
  * {@code (instalacaoId, execucaoId)} é única no catálogo. Um evento que chega de novo recebe 409
  * na criação da versão e é tratado como já processado (F2), e não como erro.
+ *
+ * <p>Retorno (F5): com a versão criada, ou achada pela origem quando o evento já tinha sido
+ * processado, a rota avisa o desktop. Uma falha nesse aviso só vai para o log: a versão já está no
+ * catálogo, e o desktop a encontra pela API ao abrir.
  *
  * <p>Falhas (F3): com a API fora do ar, demorando demais ou respondendo 5xx, o passo que falhou é
  * repetido {@value #NOVAS_TENTATIVAS} vezes, com espera crescente. Se continuar falhando, ou se a
@@ -48,6 +53,7 @@ public final class RotaDePromocao extends RouteBuilder {
     private final ProcessadorDeEventos validador;
     private final Catalogo catalogo;
     private final FilaDeErros filaDeErros;
+    private final RetornoAoDesktop retorno;
     private final Duration primeiraEspera;
     private final Clock relogio;
 
@@ -56,15 +62,17 @@ public final class RotaDePromocao extends RouteBuilder {
      * @param validador      confere o tipo e a versão do esquema
      * @param catalogo       a API de catálogo
      * @param filaDeErros    para onde vão os eventos que não puderam ser registrados
+     * @param retorno        avisa o desktop da versão registrada
      * @param primeiraEspera espera antes da primeira nova tentativa; {@link #PRIMEIRA_ESPERA} em produção
      * @param relogio        dá o instante gravado na fila de erros
      */
     public RotaDePromocao(String entrada, ProcessadorDeEventos validador, Catalogo catalogo, FilaDeErros filaDeErros,
-            Duration primeiraEspera, Clock relogio) {
+            RetornoAoDesktop retorno, Duration primeiraEspera, Clock relogio) {
         this.entrada = Objects.requireNonNull(entrada, "entrada");
         this.validador = Objects.requireNonNull(validador, "validador");
         this.catalogo = Objects.requireNonNull(catalogo, "catalogo");
         this.filaDeErros = Objects.requireNonNull(filaDeErros, "filaDeErros");
+        this.retorno = Objects.requireNonNull(retorno, "retorno");
         this.primeiraEspera = Objects.requireNonNull(primeiraEspera, "primeiraEspera");
         this.relogio = Objects.requireNonNull(relogio, "relogio");
     }
@@ -95,6 +103,7 @@ public final class RotaDePromocao extends RouteBuilder {
                     .process(this::garantirDatasets)
                     .process(this::garantirModelo)
                     .process(this::criarVersao)
+                .process(this::devolverAoDesktop)
                 .end();
     }
 
@@ -145,6 +154,26 @@ public final class RotaDePromocao extends RouteBuilder {
         LOG.info("Evento {} registrado: execução {} da instalação {} virou a versão {} do modelo {} (id {}, {}).",
                 evento.eventoId(), dados.execucaoId(), dados.instalacaoId(), versao.numero(), dados.modeloNome(),
                 versao.id(), versao.estagio());
+    }
+
+    private void devolverAoDesktop(Exchange troca) {
+        EventoVersaoPromovida evento = evento(troca);
+        EventoVersaoPromovida.Dados dados = evento.dados();
+        try {
+            VersaoRegistrada versao = troca.getProperty(JA_PROCESSADO, false, Boolean.class)
+                    ? catalogo.versaoPorOrigem(dados.instalacaoId(), dados.execucaoId())
+                            .orElseThrow(() -> new IllegalStateException("a API respondeu 409, mas não achou "
+                                    + "a versão pela origem"))
+                    : troca.getIn().getBody(VersaoRegistrada.class);
+            retorno.devolver(EventoVersaoRegistrada.da(evento, troca.getProperty(MODELO_ID, String.class),
+                    versao.id(), versao.numero(), versao.estagio(), relogio));
+            LOG.info("Retorno do evento {} publicado: versão {} do modelo {} ({}).", evento.eventoId(),
+                    versao.numero(), dados.modeloNome(), versao.estagio());
+        } catch (RuntimeException e) {
+            // A versão já está no catálogo; o desktop a encontra pela API ao abrir.
+            LOG.warn("Evento {}: a versão está no catálogo, mas o retorno ao desktop falhou ({}). "
+                    + "O desktop sincroniza pela API ao abrir.", evento.eventoId(), e.getMessage());
+        }
     }
 
     /** API fora do ar, demora ou erro 5xx podem passar sozinhos; um 4xx se repetiria igual. */

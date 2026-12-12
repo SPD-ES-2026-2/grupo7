@@ -164,6 +164,22 @@ class ClienteCatalogoTest {
     }
 
     @Test
+    void versaoEncontradaPelaOrigem() {
+        respostas.put("GET /versoes", new Resposta(200,
+                "[{\"id\":\"v7\",\"modeloId\":\"m1\",\"numero\":3,\"estagio\":\"STAGING\"}]"));
+
+        assertThat(cliente.versaoPorOrigem("instalação a", 42)).contains(new VersaoRegistrada("v7", 3, Estagio.STAGING));
+        assertThat(recebidas.getFirst().alvo()).isEqualTo("/versoes?instalacaoId=instala%C3%A7%C3%A3o%20a&execucaoId=42");
+    }
+
+    @Test
+    void origemSemVersaoVemVazia() {
+        respostas.put("GET /versoes", new Resposta(200, "[]"));
+
+        assertThat(cliente.versaoPorOrigem(INSTALACAO, 42)).isEmpty();
+    }
+
+    @Test
     void respostaDeErroTrazOStatusEODetalheDoProblema() {
         respostas.put("POST /modelos/m1/versoes", new Resposta(409,
                 "{\"title\":\"Conflito\",\"status\":409,\"detail\":\"A execução 42 já foi registrada como versão.\"}"));

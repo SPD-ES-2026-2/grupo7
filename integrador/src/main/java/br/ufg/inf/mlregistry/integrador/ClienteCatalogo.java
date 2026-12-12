@@ -80,7 +80,16 @@ public final class ClienteCatalogo implements Catalogo {
         VersaoCorpo corpo = new VersaoCorpo(dados.artefatoUri(), dados.metricas(), dados.parametros(),
                 dados.datasets().stream().map(d -> new DatasetUsadoCorpo(d.hashSha256(), d.papel())).toList(),
                 new OrigemCorpo(dados.instalacaoId(), dados.execucaoId(), evento.eventoId()));
-        JsonNode versao = post("/modelos/" + codificar(modeloId) + "/versoes", corpo);
+        return versao(post("/modelos/" + codificar(modeloId) + "/versoes", corpo));
+    }
+
+    @Override
+    public Optional<VersaoRegistrada> versaoPorOrigem(String instalacaoId, long execucaoId) {
+        JsonNode lista = get("/versoes?instalacaoId=" + codificar(instalacaoId) + "&execucaoId=" + execucaoId);
+        return lista.isArray() && !lista.isEmpty() ? Optional.of(versao(lista.get(0))) : Optional.empty();
+    }
+
+    private static VersaoRegistrada versao(JsonNode versao) {
         return new VersaoRegistrada(versao.get("id").asString(), versao.get("numero").asInt(),
                 Estagio.valueOf(versao.get("estagio").asString()));
     }

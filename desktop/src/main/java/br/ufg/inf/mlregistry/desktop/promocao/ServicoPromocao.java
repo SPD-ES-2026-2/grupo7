@@ -93,4 +93,9 @@ public class ServicoPromocao {
     public Map<Long, StatusPromocao> situacaoPorExecucao() {
         return promocoes.situacaoPorExecucao();
     }
+
+    /** Estágio no catálogo de cada execução cuja versão já é conhecida, pelo id da execução (F5). */
+    public Map<Long, String> estagiosNoCatalogo() {
+        return promocoes.estagiosNoCatalogo();
+    }
 }

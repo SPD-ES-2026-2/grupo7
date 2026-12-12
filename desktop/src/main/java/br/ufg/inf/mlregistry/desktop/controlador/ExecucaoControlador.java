@@ -7,14 +7,17 @@ import br.ufg.inf.mlregistry.desktop.modelo.Execucao;
 import br.ufg.inf.mlregistry.desktop.modelo.Experimento;
 import br.ufg.inf.mlregistry.desktop.modelo.StatusPromocao;
 import br.ufg.inf.mlregistry.desktop.promocao.ResultadoPromocao;
+import br.ufg.inf.mlregistry.desktop.promocao.CatalogoIndisponivelException;
 import br.ufg.inf.mlregistry.desktop.promocao.ResultadoReenvio;
 import br.ufg.inf.mlregistry.desktop.promocao.ServicoPromocao;
+import br.ufg.inf.mlregistry.desktop.promocao.ServicoRetorno;
 import br.ufg.inf.mlregistry.desktop.repositorio.DadosExecucao;
 import br.ufg.inf.mlregistry.desktop.repositorio.DatasetRepositorio;
 import br.ufg.inf.mlregistry.desktop.repositorio.ExecucaoRepositorio;
 import br.ufg.inf.mlregistry.desktop.repositorio.ExperimentoRepositorio;
 import br.ufg.inf.mlregistry.desktop.repositorio.UsoDeDataset;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -45,11 +48,14 @@ public class ExecucaoControlador {
             PapelDataset.TREINO, "Treino", PapelDataset.VALIDACAO, "Validação", PapelDataset.TESTE, "Teste");
     private static final Map<StatusPromocao, String> SITUACOES = Map.of(
             StatusPromocao.PENDENTE, "Pendente", StatusPromocao.ENVIADO, "Enviada");
+    private static final Map<String, String> ESTAGIOS = Map.of(
+            "NENHUM", "sem estágio", "STAGING", "Staging", "PRODUCTION", "Production", "ARCHIVED", "Archived");
 
     private final ExecucaoRepositorio execucoes;
     private final ExperimentoRepositorio experimentos;
     private final DatasetRepositorio datasets;
     private final ServicoPromocao promocao;
+    private final ServicoRetorno retorno;
     /** Onde a promoção roda, para a espera pelo Redis não travar a tela. */
     private final Executor envios;
 
@@ -60,6 +66,7 @@ public class ExecucaoControlador {
     private LocalDateTime fimGravado;
     private Map<Long, Dataset> datasetsPorId = Map.of();
     private Map<Long, StatusPromocao> situacoes = Map.of();
+    private Map<Long, String> estagios = Map.of();
     private TabelaChaveValor<String> parametros;
     private TabelaChaveValor<Double> metricas;
 
@@ -129,11 +136,12 @@ public class ExecucaoControlador {
     private Label mensagem;
 
     public ExecucaoControlador(ExecucaoRepositorio execucoes, ExperimentoRepositorio experimentos,
-            DatasetRepositorio datasets, ServicoPromocao promocao, Executor envios) {
+            DatasetRepositorio datasets, ServicoPromocao promocao, ServicoRetorno retorno, Executor envios) {
         this.execucoes = execucoes;
         this.experimentos = experimentos;
         this.datasets = datasets;
         this.promocao = promocao;
+        this.retorno = retorno;
         this.envios = envios;
     }
 
@@ -146,6 +154,10 @@ public class ExecucaoControlador {
         Telas.coluna(colunaInicio, execucao -> Campos.formatar(execucao.getInicio()));
         Telas.coluna(colunaFim, execucao -> Campos.formatar(execucao.getFim()));
         Telas.coluna(colunaPromocao, execucao -> {
+            String estagio = estagios.get(execucao.getId());
+            if (estagio != null) {
+                return "No catálogo (" + ESTAGIOS.getOrDefault(estagio, estagio) + ")";
+            }
             StatusPromocao situacao = situacoes.get(execucao.getId());
             return situacao == null ? "" : SITUACOES.get(situacao);
         });
@@ -183,6 +195,7 @@ public class ExecucaoControlador {
         Telas.trocarItens(campoDataset, todos, Dataset::getId);
         tabelaDatasets.refresh();
         situacoes = promocao.situacaoPorExecucao();
+        estagios = promocao.estagiosNoCatalogo();
         Telas.trocarItens(tabela, execucoes.listarComExperimento(), Execucao::getId);
     }
 
@@ -249,18 +262,26 @@ public class ExecucaoControlador {
         DialogoPromocao.pedir(id).ifPresent(pedido -> promoverEmSegundoPlano(id, pedido));
     }
 
-    /** Publica de novo, numa thread à parte, as promoções que ficaram pendentes. */
+    /**
+     * Atualiza as promoções com o catálogo e publica de novo as que ficaram pendentes, numa thread
+     * à parte.
+     */
     @FXML
     void reenviarPendentes() {
         reenviarEmSegundoPlano(true);
     }
 
     /**
-     * O reenvio que o desktop faz ao abrir. Só deixa mensagem na tela se havia alguma promoção
-     * pendente.
+     * O que o desktop faz ao abrir: busca na API o retorno que perdeu fechado e reenvia as
+     * pendentes. Só deixa mensagem na tela se algo aconteceu.
      */
-    public void reenviarPendentesAoAbrir() {
+    public void sincronizarEReenviarAoAbrir() {
         reenviarEmSegundoPlano(false);
+    }
+
+    /** Chamado na thread da tela quando um retorno do integrador mudou alguma promoção. */
+    public void aoReceberRetorno() {
+        Telas.tentar(mensagem, "recarregar as execuções", this::recarregar);
     }
 
     /** Também ligado ao Enter nos campos, para o Enter não acionar o Salvar da execução. */
@@ -339,25 +360,29 @@ public class ExecucaoControlador {
         envios.execute(envio);
     }
 
-    private void reenviarEmSegundoPlano(boolean avisarSemPendentes) {
-        Task<ResultadoReenvio> envio = new Task<>() {
+    /** Resultado da sincronização com o catálogo e do reenvio que vem depois dela. */
+    private record Atualizacao(int sincronizadas, String falhaNoCatalogo, ResultadoReenvio reenvio) {
+    }
+
+    private void reenviarEmSegundoPlano(boolean avisarSemNovidade) {
+        Task<Atualizacao> envio = new Task<>() {
             @Override
-            protected ResultadoReenvio call() {
-                return promocao.reenviarPendentes();
+            protected Atualizacao call() {
+                // Primeiro o catálogo: uma pendente que já virou versão não precisa ser reenviada.
+                int sincronizadas = 0;
+                String falha = null;
+                try {
+                    sincronizadas = retorno.sincronizar();
+                } catch (CatalogoIndisponivelException e) {
+                    falha = e.getMessage();
+                }
+                return new Atualizacao(sincronizadas, falha, promocao.reenviarPendentes());
             }
         };
         envio.setOnSucceeded(evento -> {
             botaoReenviar.setDisable(false);
-            ResultadoReenvio resultado = envio.getValue();
-            if (resultado.pendentes() == 0 && !avisarSemPendentes) {
-                return;
-            }
             Telas.tentar(mensagem, "recarregar as execuções", this::recarregar);
-            if (resultado.completo()) {
-                Telas.sucesso(mensagem, resultado.mensagem());
-            } else {
-                Telas.erro(mensagem, resultado.mensagem());
-            }
+            mostrar(envio.getValue(), avisarSemNovidade);
         });
         envio.setOnFailed(evento -> {
             botaoReenviar.setDisable(false);
@@ -367,11 +392,38 @@ public class ExecucaoControlador {
             });
         });
         botaoReenviar.setDisable(true);
-        if (avisarSemPendentes) {
-            mensagem.setText("Reenviando as promoções pendentes...");
+        if (avisarSemNovidade) {
+            mensagem.setText("Consultando o catálogo e reenviando as promoções pendentes...");
             mensagem.setStyle("");
         }
         envios.execute(envio);
+    }
+
+    private void mostrar(Atualizacao atualizacao, boolean avisarSemNovidade) {
+        List<String> partes = new ArrayList<>();
+        boolean problema = false;
+        // Ao abrir, a API fora do ar só importa se há promoções para atualizar.
+        if (atualizacao.falhaNoCatalogo() != null && (avisarSemNovidade || !situacoes.isEmpty())) {
+            partes.add(atualizacao.falhaNoCatalogo()
+                    + ". A versão e o estágio no catálogo podem estar desatualizados.");
+            problema = true;
+        } else if (atualizacao.sincronizadas() > 0) {
+            partes.add(atualizacao.sincronizadas() + (atualizacao.sincronizadas() == 1
+                    ? " promoção atualizada com o catálogo." : " promoções atualizadas com o catálogo."));
+        }
+        ResultadoReenvio reenvio = atualizacao.reenvio();
+        if (reenvio.pendentes() > 0 || avisarSemNovidade && partes.isEmpty()) {
+            partes.add(reenvio.mensagem());
+            problema |= !reenvio.completo();
+        }
+        if (partes.isEmpty()) {
+            return;
+        }
+        if (problema) {
+            Telas.erro(mensagem, String.join(" ", partes));
+        } else {
+            Telas.sucesso(mensagem, String.join(" ", partes));
+        }
     }
 
     private void preencher(Long id) {
