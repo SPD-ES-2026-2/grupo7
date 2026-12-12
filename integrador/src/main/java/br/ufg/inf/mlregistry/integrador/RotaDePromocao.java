@@ -16,13 +16,16 @@ import org.slf4j.LoggerFactory;
  * separa a thread do Lettuce do processamento. A rota confere o evento, garante cada dataset pelo
  * hash, garante o modelo pelo nome e cria a versão com a origem. Todos os passos podem ser
  * repetidos sem efeito duplicado: os dois primeiros consultam antes de cadastrar, e a origem
- * {@code (instalacaoId, execucaoId)} é única no catálogo.
+ * {@code (instalacaoId, execucaoId)} é única no catálogo. Um evento que chega de novo recebe 409
+ * na criação da versão e é tratado como já processado (F2), e não como erro.
  */
 public final class RotaDePromocao extends RouteBuilder {
 
     /** Endpoint em que o assinante do Redis entrega as mensagens. */
     public static final String ENTRADA = "seda:eventos";
     static final String ID_DA_ROTA = "promocao";
+    /** Propriedade da troca que marca o evento cuja versão já existia no catálogo. */
+    static final String JA_PROCESSADO = "jaProcessado";
 
     private static final Logger LOG = LoggerFactory.getLogger(RotaDePromocao.class);
     private static final String EVENTO = "evento";
@@ -89,11 +92,24 @@ public final class RotaDePromocao extends RouteBuilder {
 
     private void criarVersao(Exchange troca) {
         EventoVersaoPromovida evento = evento(troca);
-        VersaoRegistrada versao = catalogo.criarVersao(troca.getProperty(MODELO_ID, String.class), evento);
+        EventoVersaoPromovida.Dados dados = evento.dados();
+        VersaoRegistrada versao;
+        try {
+            versao = catalogo.criarVersao(troca.getProperty(MODELO_ID, String.class), evento);
+        } catch (RespostaDeErroException e) {
+            if (e.getStatus() != 409) {
+                throw e;
+            }
+            // A origem (instalacaoId, execucaoId) já virou versão: o evento chegou de novo.
+            troca.setProperty(JA_PROCESSADO, true);
+            LOG.info("Evento {} já processado: a execução {} da instalação {} já é uma versão do modelo {}. "
+                    + "Nada foi criado.", evento.eventoId(), dados.execucaoId(), dados.instalacaoId(), dados.modeloNome());
+            return;
+        }
         troca.getIn().setBody(versao);
         LOG.info("Evento {} registrado: execução {} da instalação {} virou a versão {} do modelo {} (id {}, {}).",
-                evento.eventoId(), evento.dados().execucaoId(), evento.dados().instalacaoId(), versao.numero(),
-                evento.dados().modeloNome(), versao.id(), versao.estagio());
+                evento.eventoId(), dados.execucaoId(), dados.instalacaoId(), versao.numero(), dados.modeloNome(),
+                versao.id(), versao.estagio());
     }
 
     private static EventoVersaoPromovida evento(Exchange troca) {
