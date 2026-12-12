@@ -37,6 +37,16 @@ public class VersaoServico {
                 : versoes.findByModeloIdAndEstagioOrderByNumeroAsc(modeloId, estagio);
     }
 
+    /**
+     * Versões que vieram das execuções de uma instalação do desktop, em ordem de execução. Com
+     * {@code execucaoId}, traz no máximo uma, porque a origem é única no catálogo.
+     */
+    public List<Versao> porOrigem(String instalacaoId, Long execucaoId) {
+        return execucaoId == null
+                ? versoes.findByOrigemInstalacaoIdOrderByOrigemExecucaoIdAsc(instalacaoId)
+                : versoes.findByOrigemInstalacaoIdAndOrigemExecucaoId(instalacaoId, execucaoId);
+    }
+
     public Versao buscar(String id) {
         return versoes.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Versão " + id + " não encontrada."));

@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -49,6 +50,11 @@ public class TratamentoDeErros extends ResponseEntityExceptionHandler {
                 "O registro foi alterado por outra requisição. Consulte de novo e repita a operação.");
     }
 
+    @ExceptionHandler(ParametroInvalidoException.class)
+    ProblemDetail parametroInvalido(ParametroInvalidoException e) {
+        return problema(HttpStatus.BAD_REQUEST, "Requisição inválida", e.getMessage());
+    }
+
     @ExceptionHandler(TransicaoInvalidaException.class)
     ProblemDetail transicaoInvalida(TransicaoInvalidaException e) {
         return problema(HttpStatus.UNPROCESSABLE_CONTENT, "Transição de estágio inválida", e.getMessage());
@@ -82,6 +88,15 @@ public class TratamentoDeErros extends ResponseEntityExceptionHandler {
             HttpStatusCode status, WebRequest request) {
         ProblemDetail corpo = problema(HttpStatus.BAD_REQUEST, "Requisição inválida",
                 "O parâmetro " + ex.getPropertyName() + " não aceita o valor " + ex.getValue() + ".");
+        return handleExceptionInternal(ex, corpo, headers, status, request);
+    }
+
+    /** Parâmetro de consulta obrigatório ausente, como {@code GET /versoes} sem {@code instalacaoId}. */
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestParameter(MissingServletRequestParameterException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail corpo = problema(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "Informe o parâmetro " + ex.getParameterName() + ".");
         return handleExceptionInternal(ex, corpo, headers, status, request);
     }
 
