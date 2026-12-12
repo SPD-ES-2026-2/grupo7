@@ -1,5 +1,6 @@
 package br.ufg.inf.mlregistry.desktop.controlador;
 
+import br.ufg.inf.mlregistry.desktop.repositorio.ExecucaoSemArtefatoException;
 import br.ufg.inf.mlregistry.desktop.repositorio.ReferenciaInexistenteException;
 import br.ufg.inf.mlregistry.desktop.repositorio.RegistroEmUsoException;
 import br.ufg.inf.mlregistry.desktop.repositorio.RegistroInexistenteException;
@@ -50,7 +51,7 @@ final class Telas {
             trabalho.run();
             return true;
         } catch (EntradaInvalidaException | RegistroRepetidoException | RegistroEmUsoException
-                | RegistroInexistenteException | ReferenciaInexistenteException e) {
+                | RegistroInexistenteException | ReferenciaInexistenteException | ExecucaoSemArtefatoException e) {
             erro(rotulo, e.getMessage());
         } catch (RuntimeException e) {
             LOG.log(Level.SEVERE, "Falha ao " + acao, e);
