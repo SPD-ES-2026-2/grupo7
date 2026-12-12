@@ -90,7 +90,8 @@ Promocao ..> StatusPromocao
 note bottom of Promocao
   Guarda o evento antes da publicação.
   Só vira ENVIADO se algum assinante recebeu;
-  as PENDENTE são reenviadas na entrega final.
+  as PENDENTE são reenviadas ao abrir o desktop
+  e pelo botão Reenviar pendentes.
 end note
 
 note right of Instalacao
