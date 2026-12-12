@@ -11,12 +11,17 @@ import br.ufg.inf.mlregistry.comum.EventoVersaoPromovida;
 import br.ufg.inf.mlregistry.comum.EventosJson;
 import br.ufg.inf.mlregistry.comum.PapelDataset;
 import br.ufg.inf.mlregistry.comum.TarefaML;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.apache.camel.CamelContext;
 import org.apache.camel.ProducerTemplate;
 import org.apache.camel.impl.DefaultCamelContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 /**
  * Rota de promoção com um catálogo em memória. A entrada é um {@code direct:}, que processa na
@@ -25,11 +30,15 @@ import org.junit.jupiter.api.Test;
 class RotaDePromocaoTest {
 
     private final CatalogoFalso catalogo = new CatalogoFalso();
+    private final ListAppender<ILoggingEvent> log = new ListAppender<>();
+    private final Logger logger = (Logger) LoggerFactory.getLogger(RotaDePromocao.class);
     private CamelContext camel;
     private ProducerTemplate produtor;
 
     @BeforeEach
     void subirRota() throws Exception {
+        log.start();
+        logger.addAppender(log);
         camel = new DefaultCamelContext();
         camel.addRoutes(new RotaDePromocao("direct:eventos", new ProcessadorDeEventos(), catalogo));
         camel.start();
@@ -39,6 +48,7 @@ class RotaDePromocaoTest {
     @AfterEach
     void pararRota() {
         camel.stop();
+        logger.detachAppender(log);
     }
 
     @Test
@@ -72,6 +82,34 @@ class RotaDePromocaoTest {
         assertThat(catalogo.versoes).extracting(v -> v.evento().dados().execucaoId()).containsExactly(1L, 2L);
         assertThat(catalogo.chamadas().stream().filter("cadastrarDataset"::equals)).hasSize(2);
         assertThat(catalogo.chamadas().stream().filter("criarModelo"::equals)).hasSize(1);
+    }
+
+    @Test
+    void eventoRepetidoNaoCriaSegundaVersaoNemViraErro() {
+        EventoVersaoPromovida evento = evento(42, dataset("clientes", HASH_A, PapelDataset.TREINO));
+
+        enviar(evento);
+        enviar(evento);
+
+        assertThat(catalogo.versoes).hasSize(1);
+        assertThat(log.list).noneMatch(linha -> linha.getLevel() == Level.ERROR);
+        assertThat(log.list).last().satisfies(linha -> {
+            assertThat(linha.getLevel()).isEqualTo(Level.INFO);
+            assertThat(linha.getFormattedMessage()).isEqualTo("Evento " + evento.eventoId() + " já processado: "
+                    + "a execução 42 da instalação " + INSTALACAO + " já é uma versão do modelo churn-classifier. "
+                    + "Nada foi criado.");
+        });
+    }
+
+    @Test
+    void outroErroDaApiNaCriacaoDaVersaoContinuaSendoErro() {
+        catalogo.falharEm("criarVersao", () -> new RespostaDeErroException("POST /modelos/m1/versoes", 400,
+                "Um ou mais campos estão inválidos."));
+
+        enviar(evento(42));
+
+        assertThat(catalogo.versoes).isEmpty();
+        assertThat(log.list).last().satisfies(linha -> assertThat(linha.getLevel()).isEqualTo(Level.ERROR));
     }
 
     @Test
