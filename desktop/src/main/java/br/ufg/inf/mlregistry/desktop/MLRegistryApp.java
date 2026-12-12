@@ -56,12 +56,13 @@ public class MLRegistryApp extends Application {
         publicador = new PublicadorRedis(enderecoDoRedis());
         ServicoPromocao promocao = new ServicoPromocao(new PromocaoRepositorio(banco, instalacaoId, relogio),
                 publicador);
+        ExecucaoControlador execucoes =
+                new ExecucaoControlador(new ExecucaoRepositorio(banco), experimentos, datasets, promocao, envios);
         Map<Class<?>, Object> controladores = Map.of(
                 PrincipalControlador.class, new PrincipalControlador(),
                 ProjetoControlador.class, new ProjetoControlador(projetos, relogio),
                 ExperimentoControlador.class, new ExperimentoControlador(experimentos, projetos),
-                ExecucaoControlador.class,
-                new ExecucaoControlador(new ExecucaoRepositorio(banco), experimentos, datasets, promocao, envios),
+                ExecucaoControlador.class, execucoes,
                 DatasetControlador.class, new DatasetControlador(datasets, calculos));
 
         FXMLLoader carregador = new FXMLLoader(MLRegistryApp.class.getResource("/fxml/principal.fxml"));
@@ -78,6 +79,8 @@ public class MLRegistryApp extends Application {
         palco.setMinWidth(900);
         palco.setMinHeight(600);
         palco.show();
+        // Publica de novo o que ficou pendente da última vez, como o integrador fora do ar.
+        execucoes.reenviarPendentesAoAbrir();
     }
 
     @Override

@@ -136,6 +136,19 @@ class PromocaoRepositorioTest {
     }
 
     @Test
+    void pendentesVemDaMaisAntigaParaAMaisNovaSemAsEnviadas() {
+        Long primeira = execucaoSimples();
+        Long enviada = execucaoSimples();
+        Long terceira = execucaoSimples();
+        promocoes.registrar(primeira, "churn-classifier", TarefaML.CLASSIFICACAO);
+        promocoes.marcarEnviada(promocoes.registrar(enviada, "churn-classifier", TarefaML.CLASSIFICACAO).getId());
+        promocoes.registrar(terceira, "churn-classifier", TarefaML.CLASSIFICACAO);
+
+        assertThat(promocoes.pendentes()).extracting(promocao -> promocao.getExecucao().getId())
+                .containsExactly(primeira, terceira);
+    }
+
+    @Test
     void situacaoSoTrazAsExecucoesPromovidas() {
         Long promovida = execucaoSimples();
         execucaoSimples();
