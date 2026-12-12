@@ -6,7 +6,7 @@ actor "Cientista de dados" as C
 participant "Desktop" as D
 database "SQLite" as S
 queue "Redis" as R
-participant "Integrador" as I
+participant "Integrador\n(rota Camel)" as I
 participant "API de catálogo" as A
 database "MongoDB" as M
 
@@ -16,20 +16,13 @@ group uma transação
   D -> S : INSERT promocao (PENDENTE, eventoId, evento_json)
 end
 D -> R : PUBLISH mlregistry.eventos (thread à parte)
-alt Redis respondeu
-  R --> D : número de assinantes que receberam
-  alt ao menos um assinante
-    D -> S : UPDATE promocao SET status = ENVIADO
-  else nenhum assinante
-    D -> D : mantém PENDENTE para reenvio
-  end
-else Redis fora do ar ou sem resposta em 3 s
-  D -> D : mantém PENDENTE para reenvio
+alt ao menos um assinante recebeu
+  D -> S : UPDATE promocao SET status = ENVIADO
+else nenhum assinante, Redis fora do ar ou sem resposta em 3 s
+  D -> D : mantém PENDENTE para o reenvio
 end
 R --> I : evento VersaoPromovida
-I -> I : confere tipo e versaoEsquema\ne registra no log
-
-== Entrega final ==
+I -> I : confere tipo e versaoEsquema\n(inválido: aviso no log e para)
 
 loop para cada dataset do evento
   I -> A : GET /datasets?hashSha256=...
@@ -46,14 +39,26 @@ A -> M : verifica se a origem já existe
 alt origem nova
   A -> M : incrementa ultimaVersao e insere versão em NENHUM
   A --> I : 201 Created (versaoId)
-  I -> R : PUBLISH mlregistry.retorno (versaoId, estagio)
-  R --> D : retorno, se o desktop estiver aberto
-  D -> S : UPDATE promocao (versao_id_catalogo, estagio_catalogo)
-else origem já registrada
+else origem já registrada (evento repetido)
   A --> I : 409 Conflict
-  I -> I : registra duplicado e ignora
+  I -> A : GET /versoes?instalacaoId=...&execucaoId=42
+  A --> I : a versão que já existia
 end
-opt erro 5xx ou timeout após 3 tentativas, ou erro 400/422
-  I -> R : LPUSH mlregistry.dlq (evento e erro)
+I -> R : PUBLISH mlregistry.retorno (VersaoRegistrada)
+R --> D : retorno, se o desktop estiver aberto
+D -> S : UPDATE promocao (versao_id_catalogo, estagio_catalogo)\nse a instalação e o eventoId baterem
+
+opt API fora do ar ou 5xx em qualquer passo
+  I -> A : repete o passo até 3 vezes (esperas de 1, 2 e 4 s)
 end
+opt ainda falhando, ou resposta 4xx
+  I -> R : LPUSH mlregistry.dlq (mensagem original e erro)
+end
+
+== Ao abrir o desktop, ou em Reenviar pendentes ==
+
+D -> A : GET /versoes?instalacaoId=...
+A --> D : versões desta instalação
+D -> S : UPDATE promocao (versão e estágio atuais)
+D -> R : PUBLISH de cada promoção PENDENTE (mesmo evento_json)
 @enduml

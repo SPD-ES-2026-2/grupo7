@@ -2,22 +2,29 @@
 
 Trabalho final de Software para Persistência de Dados (2026-2).
 
-O MLRegistry registra o ciclo de vida de modelos de aprendizado de máquina. Um aplicativo desktop (JavaFX + SQLite) guarda o histórico de experimentos e execuções de treino de cada cientista de dados. Uma API (Spring Boot + MongoDB) mantém o catálogo compartilhado de modelos, versões e datasets, com o estágio de cada versão (NENHUM, STAGING, PRODUCTION, ARCHIVED). Um integrador leva as execuções promovidas do desktop para o catálogo pelo Redis Pub/Sub: na entrega parcial, ele recebe e registra os eventos no log; na final, vira uma rota Apache Camel que chama a API. Os exemplos vão usar dados sintéticos de e-commerce em Apache Parquet, gerados na entrega final.
+O MLRegistry registra o ciclo de vida de modelos de aprendizado de máquina. Um aplicativo desktop (JavaFX + SQLite) guarda o histórico de experimentos e execuções de treino de cada cientista de dados. Uma API (Spring Boot + MongoDB) mantém o catálogo compartilhado de modelos, versões e datasets, com o estágio de cada versão (NENHUM, STAGING, PRODUCTION, ARCHIVED). Um integrador, uma rota Apache Camel, leva as execuções promovidas do desktop para o catálogo pelo Redis Pub/Sub, sem criar versões repetidas, com novas tentativas e fila de erros, e devolve ao desktop a versão registrada. Um gerador em Python cria os dados sintéticos de e-commerce, em Apache Parquet, usados nos exemplos.
 
 ## Como rodar
 
-Requisitos: Java 21, Maven 3.9 ou superior e Docker.
+Requisitos: Java 21, Maven 3.9 ou superior, Docker e, para o gerador, o [uv](https://docs.astral.sh/uv/).
 
 ```bash
 docker compose up -d           # MongoDB e Redis, presos ao localhost
-mvn verify                     # compila os quatro módulos e roda os testes
+mvn verify                     # compila, roda os testes (os ponta a ponta precisam de Docker) e mede a cobertura
 mvn install -DskipTests        # instala os módulos, para rodar cada um sozinho
 mvn -pl desktop javafx:run     # abre o desktop
 mvn -pl api spring-boot:run    # sobe a API em http://localhost:8080
-mvn -pl integrador exec:java   # assina mlregistry.eventos e registra cada evento no log
+mvn -pl integrador exec:java   # registra no catálogo cada promoção recebida
 ```
 
-O desktop grava em `~/.mlregistry/mlregistry.db`. Para usar outro arquivo: `mvn -pl desktop javafx:run -Dmlregistry.db=/caminho/arquivo.db`. O desktop e o integrador usam o Redis em `redis://localhost:6379`; para outro endereço, acrescente `-Dmlregistry.redis=redis://host:porta`. Com a API no ar, o Swagger UI fica em <http://localhost:8080/swagger-ui.html>. Os detalhes estão na seção 5.
+Para os dados de exemplo e a fila de erros:
+
+```bash
+cd gerador && uv run gerador  # grava os Parquet e o manifesto em gerador/data
+mvn -pl integrador exec:java -Dexec.args=reprocessar   # passa de novo pela rota os eventos da fila de erros
+```
+
+O desktop grava em `~/.mlregistry/mlregistry.db`. Para usar outro arquivo: `mvn -pl desktop javafx:run -Dmlregistry.db=/caminho/arquivo.db`. O desktop e o integrador usam o Redis em `redis://localhost:6379` e a API em `http://localhost:8080`. Para outros endereços, acrescente `-Dmlregistry.redis=redis://host:porta` ou `-Dmlregistry.api=http://host:porta`. Com a API no ar, o Swagger UI fica em <http://localhost:8080/swagger-ui.html>, e a especificação exportada está em [docs/openapi.yaml](docs/openapi.yaml). Os detalhes estão na seção 5, e o roteiro da demonstração, na seção 7.
 
 ## Documentação
 

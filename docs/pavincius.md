@@ -1,6 +1,6 @@
 # Relatório de PAVincius
 
-**Papel no projeto** — Único integrante do grupo 7 (seção 3.1 de [docs/03-divisao-de-tarefas.md](03-divisao-de-tarefas.md)). Responsável por todos os módulos (`comum`, `api`, `desktop` e `integrador`), pela documentação e pelo fluxo de issues, branches e pull requests. No GitHub e nos commits, aparece como `PAVincius`.
+**Papel no projeto** — Único integrante do grupo 7 (seção 3.1 de [docs/03-divisao-de-tarefas.md](03-divisao-de-tarefas.md)). Responsável por todos os módulos (`comum`, `api`, `desktop`, `integrador` e `e2e`), pelo gerador em Python, pela documentação e pelo fluxo de issues, branches e pull requests. No GitHub e nos commits, aparece como `PAVincius`.
 
 ## Resumo da entrega parcial
 
@@ -21,6 +21,30 @@
 | P12 Relatório individual | [#23](https://github.com/SPD-ES-2026-2/grupo7/issues/23) | [#24](https://github.com/SPD-ES-2026-2/grupo7/pull/24) | 04/12/2026 | P11 |
 
 Cada PR aponta para a branch da tarefa de que depende, para que o diff mostre só a tarefa. Até 04/12/2026, nenhum foi mesclado. A P5 e a P6 vieram no mesmo PR, porque os testes da API foram escritos antes do código.
+
+## Resumo da entrega final
+
+| Tarefa | Issue | Pull request | Aberto em | Base do PR | Situação em 11/12/2026 |
+|---|---|---|---|---|---|
+| F1 Rota Apache Camel | [#25](https://github.com/SPD-ES-2026-2/grupo7/issues/25) | [#26](https://github.com/SPD-ES-2026-2/grupo7/pull/26) | 11/12/2026 | `main` | Mesclado na `main` |
+| F2 Idempotência | [#27](https://github.com/SPD-ES-2026-2/grupo7/issues/27) | [#28](https://github.com/SPD-ES-2026-2/grupo7/pull/28) | 11/12/2026 | F1 | Mesclado na branch da F1 |
+| F3 Novas tentativas e fila de erros | [#29](https://github.com/SPD-ES-2026-2/grupo7/issues/29) | [#30](https://github.com/SPD-ES-2026-2/grupo7/pull/30) | 11/12/2026 | F2 | Mesclado na branch da F2 |
+| F4 Reenvio das pendentes | [#31](https://github.com/SPD-ES-2026-2/grupo7/issues/31) | [#32](https://github.com/SPD-ES-2026-2/grupo7/pull/32) | 11/12/2026 | F3 | Mesclado na branch da F3 |
+| F5 Retorno ao desktop | [#33](https://github.com/SPD-ES-2026-2/grupo7/issues/33) | [#34](https://github.com/SPD-ES-2026-2/grupo7/pull/34) | 11/12/2026 | F4 | Aberto |
+| F6 Gerador Parquet | [#35](https://github.com/SPD-ES-2026-2/grupo7/issues/35) | [#36](https://github.com/SPD-ES-2026-2/grupo7/pull/36) | 11/12/2026 | F5 | Aberto |
+| F7 Testes ponta a ponta | [#37](https://github.com/SPD-ES-2026-2/grupo7/issues/37) | [#38](https://github.com/SPD-ES-2026-2/grupo7/pull/38) | 11/12/2026 | F6 | Mesclado na branch da F6 |
+| F8 CI, JaCoCo e `openapi.yaml` | [#39](https://github.com/SPD-ES-2026-2/grupo7/issues/39) | [#40](https://github.com/SPD-ES-2026-2/grupo7/pull/40) | 11/12/2026 | F7 | Mesclado na branch da F7 |
+| F9 Demonstração | [#41](https://github.com/SPD-ES-2026-2/grupo7/issues/41) | [#42](https://github.com/SPD-ES-2026-2/grupo7/pull/42) | 11/12/2026 | F8 | Aberto |
+| F10 Seções 4, 5 e 6, README e relatório | [#43](https://github.com/SPD-ES-2026-2/grupo7/issues/43) | [#44](https://github.com/SPD-ES-2026-2/grupo7/pull/44) | 11/12/2026 | F9 | Aberto |
+
+Os PRs seguem a mesma pilha da entrega parcial: cada um aponta para a branch da tarefa anterior.
+
+**O que está na `main`.** Só a F1 está na `main`. Os PRs da F2, da F3, da F4, da F7 e da F8 foram mesclados na branch que era a base de cada um, e não na `main`. A última branch da pilha, a da F10, contém todas as tarefas.
+
+**Efeitos de mesclar na branch de base:**
+- O "Closes" de um PR só fecha a issue quando ele é mesclado na branch padrão. Por isso as issues #27, #29, #31, #37 e #39 continuam abertas.
+- O PR #36, da F6, mostra também a F7, que foi mesclada na branch dele.
+- A correção do CI (`71e42a4`) entrou na branch da F8 depois do merge do #40. Ela chega à `main` junto com a F9.
 
 ## Contribuições
 
@@ -122,7 +146,7 @@ Cada PR aponta para a branch da tarefa de que depende, para que o diff mostre s�
 
 - Este relatório e o link no índice do README.
 
-## Validação e pendências
+## Validação e pendências da entrega parcial
 
 A entrega parcial está **pronta para revisão**: as tarefas P0 a P12 têm pull request aberto, e os testes passam. Somando as duas branches de código, são 194 testes: 28 no `comum`, 67 na `api`, 91 no `desktop` e 8 no `integrador`. O que cada um cobre está na seção 6.
 
@@ -142,3 +166,128 @@ Pendências:
 - **Alterar uma execução já promovida** continua permitido. O evento guardado não muda, e a regra fica para decidir na entrega final.
 - **Detalhes conhecidos:** o endereço malformado do Redis no integrador e a cascata antiga em bancos de desenvolvimento.
 - **Entrega final:** as tarefas F1 a F10 da seção 3.4.
+
+## Contribuições da entrega final
+
+**11/12/2026 · [PR #26](https://github.com/SPD-ES-2026-2/grupo7/pull/26) · F1 · `09a41c3` a `7e0c2b6` (4 commits)**
+
+- Rota Apache Camel no integrador:
+  - confere o evento;
+  - garante cada dataset pelo *hash* e o modelo pelo nome;
+  - cria a versão com a origem.
+- Cliente HTTP da API, com o cliente do JDK e esperas de 2 s para conectar e 5 s para responder.
+- `numLinhas` opcional na API, a decisão que a P11 tinha deixado em aberto.
+- A promoção passou a recusar execução sem artefato, que a API recusaria.
+- Testado com 210 testes (28 no `comum`, 68 na `api`, 92 no `desktop` e 22 no `integrador`) e com um ensaio com a API e o integrador no ar.
+  - O evento publicado pelo `redis-cli` virou a versão 1, com o dataset sem número de linhas.
+  - Reenviar o mesmo evento deu 409, o caso que a F2 trata.
+- Pendente: nada.
+
+**11/12/2026 · [PR #28](https://github.com/SPD-ES-2026-2/grupo7/pull/28) · F2 · `18d50da`**
+
+- O 409 da origem repetida vira evento já processado: o integrador registra "já processado" como informação, sem linha de erro.
+- Testado com 24 testes no `integrador` e com o mesmo evento publicado três vezes. O catálogo ficou com uma versão só, e o log mostra um "registrado" e dois "já processado".
+- Pendente: nada.
+
+**11/12/2026 · [PR #30](https://github.com/SPD-ES-2026-2/grupo7/pull/30) · F3 · `1dec574`, `ec397dd`, `f105c51`**
+
+- Novas tentativas para API fora do ar, sem resposta ou com 5xx: 3, com esperas de 1, 2 e 4 s.
+- Fila de erros `mlregistry.dlq`, numa lista do Redis. Cada entrada guarda a mensagem original, o erro e o número de tentativas. Os 4xx vão direto para ela.
+- Comando `reprocessar`, que passa de novo pela rota os eventos da fila.
+- A mensagem de um erro de validação traz os campos inválidos.
+- Testado com 37 testes no `integrador`, com a fila num Redis em Testcontainers, e com um ensaio:
+  - **API parada:** três novas tentativas, 1, 2 e 4 s depois de cada falha, e o evento na fila com 4 tentativas;
+  - **dataset sem nome:** foi direto para a fila;
+  - **reprocessamento:** registrou o primeiro evento, e o segundo, com o mesmo 400, voltou para a fila.
+- Pendente: nada.
+
+**11/12/2026 · [PR #32](https://github.com/SPD-ES-2026-2/grupo7/pull/32) · F4 · `ba34b1b`, `d7a0baa`**
+
+- O desktop reenvia as promoções pendentes ao abrir e pelo botão **Reenviar pendentes**:
+  - da mais antiga para a mais nova;
+  - com o JSON guardado, e portanto com o mesmo `eventoId`;
+  - parando na primeira que não tiver assinante.
+- Testado com 99 testes no `desktop` e com um ensaio que chamou as classes do desktop sem a tela.
+  - Com o integrador parado, duas promoções ficaram pendentes.
+  - Com ele de volta, "2 de 2 promoções pendentes reenviadas.", e as versões saíram com os `eventoId` gravados.
+- Pendente: o roteiro clicado pela tela, feito na F9.
+
+**11/12/2026 · [PR #34](https://github.com/SPD-ES-2026-2/grupo7/pull/34) · F5 · `78bf712` a `a6adaf2` (7 commits)**
+
+- `GET /versoes?instalacaoId=&execucaoId=` na API.
+- Evento `VersaoRegistrada` no `comum`. O integrador o publica em `mlregistry.retorno`, também no evento repetido.
+- O desktop assina o retorno, grava a versão e o estágio na promoção e mostra o estágio na coluna **Promoção**. Ao abrir, sincroniza as promoções pela API.
+- A revisão de segurança apontou que uma mensagem forjada no canal poderia mudar uma promoção. Agora o retorno só vale se o `eventoId` bater com o da promoção gravada.
+- Testado com 33 testes no `comum`, 74 na `api`, 43 no `integrador` e 115 no `desktop`, e com um ensaio sem a tela:
+  - o retorno chegou pelo canal;
+  - o estágio `STAGING` chegou pela sincronização;
+  - com a API parada, a sincronização avisou que ela não respondeu.
+- Pendente: o canal do Redis não tem autenticação, como o resto do sistema (fora do escopo, seção 2.2).
+
+**11/12/2026 · [PR #36](https://github.com/SPD-ES-2026-2/grupo7/pull/36) · F6 · `63c7cb6`, `19cd729`, `a6c59a2`**
+
+- Gerador em Python 3.11, com o `uv`: clientes, produtos, pedidos e itens de pedido a partir de uma semente.
+- Parquet com Snappy e esquema fixo, e o manifesto com o número de linhas e o SHA-256 de cada arquivo.
+- Testado com 14 testes do pytest. A execução com os padrões levou 2,2 s e gerou 10.000 clientes, 500 produtos, 50.000 pedidos e 149.640 itens.
+- Pendente: nada.
+
+**11/12/2026 · [PR #38](https://github.com/SPD-ES-2026-2/grupo7/pull/38) · F7 · `bf36ecf`, `cd2cb01`**
+
+- Módulo `e2e`: a API, o integrador e o desktop sem a tela, com o Redis e o MongoDB em Testcontainers, em 5 cenários (seção 6.2).
+- O jar executável da API ganhou o classificador `exec`, para o jar comum servir de dependência ao `e2e`.
+- Testado com os 5 testes, cerca de 19 s, três vezes seguidas sem falha.
+- Pendente: nada.
+
+**11/12/2026 · [PR #40](https://github.com/SPD-ES-2026-2/grupo7/pull/40) · F8 · `c5c1f4b` a `44c3e8c` (4 commits), e `71e42a4`**
+
+- JaCoCo em todos os módulos, com o relatório agregado no `e2e`.
+- Contrato da API com o servidor local, respostas em JSON e erros em `problem+json`.
+- `docs/openapi.yaml` conferido pelo `OpenApiTest`.
+- GitHub Actions com um job Java e outro do gerador.
+- Testado com 271 testes Java, com `mvn clean verify`.
+  - A primeira execução do CI falhou no job do gerador, porque a ação `setup-uv` não publica a tag `v10`.
+  - O `71e42a4` fixou a `v10.4.2`, e o CI do PR #42, que já traz a correção, passou nos dois jobs.
+- Pendente: nada.
+
+**11/12/2026 · [PR #42](https://github.com/SPD-ES-2026-2/grupo7/pull/42) · F9 · `f247b3d`**
+
+- Roteiro da demonstração em nove passos, em `docs/07-demonstracao.md`, e o registro do ensaio.
+- O ensaio usou a janela real do desktop, a API, o integrador, o gerador, o Redis e o MongoDB, e todos os passos deram o esperado:
+  - cadastro;
+  - promoção;
+  - catálogo, com um 422;
+  - sincronização;
+  - integrador parado;
+  - evento repetido;
+  - API fora do ar, com novas tentativas, fila de erros e reprocessamento.
+- Pendente: na largura padrão da janela, a coluna **Promoção** fica fora da área visível. O roteiro pede para maximizar a janela.
+
+**11/12/2026 · [PR #44](https://github.com/SPD-ES-2026-2/grupo7/pull/44) · F10 · `84fa6dc` a `05c784b` (5 commits), e este relatório**
+
+- Seções 4, 5 e 6 descrevendo a entrega final:
+  - diagramas de componentes e de sequência refeitos;
+  - seção 4.8, sobre os dados do gerador;
+  - seção 5.5, sobre o CI e a cobertura;
+  - a cobertura e as metas na seção 6.
+- Seção 2.5 com as versões das dependências novas, e o README.
+- O teste da métrica de execução inexistente, o exemplo exato da meta de integridade relacional.
+- Testado com `mvn clean verify` (272 testes Java) e `uv run pytest` (14). Cada afirmação nova foi conferida contra o código.
+- Pendente: nada.
+
+## Validação e pendências da entrega final
+
+A entrega final está **pronta para revisão**. As tarefas F1 a F10 têm pull request, e os 286 testes passam: 272 Java e 14 do gerador. O CI do PR #42 passou nos dois jobs.
+
+Cobertura do relatório agregado: 62,2% das linhas e 50,9% dos ramos. Sem as telas do desktop e o `IntegradorApp`, que só rodam como interface ou processo, os módulos ficam entre 95% e 98% das linhas (seção 6.3).
+
+As oito metas da seção 2.3 estão cobertas por testes, como mostra a seção 6.4. A meta de integridade relacional passou a ser coberta pelo exemplo exato.
+
+Pendências:
+
+- **Levar a pilha para a `main`.** Só a F1 está lá, como descrito no resumo acima. As issues #27, #29, #31, #37 e #39 continuam abertas pelo mesmo motivo.
+- **Alterar uma execução já promovida** continua permitido. O evento guardado não muda.
+- **Coluna Promoção:** fica fora da área visível na largura padrão da janela, como achado no ensaio da F9.
+- **`IntegradorApp`** não tem teste próprio. Um endereço malformado em `mlregistry.redis` ainda derruba o integrador com *stack trace*.
+- **Detalhes conhecidos da entrega parcial:**
+  - duas criações simultâneas com a mesma origem gastam um número de versão;
+  - bancos de desenvolvimento criados antes da P10 mantêm a cascata antiga.
