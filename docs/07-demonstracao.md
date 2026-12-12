@@ -159,7 +159,7 @@ Mostrar:
 O ensaio seguiu o roteiro com Docker, a API, o integrador, o gerador e a janela real do desktop.
 
 **Como foi conduzido**
-- **Desktop:** os passos foram acionados por um programa descartável que abre o `MLRegistryApp`, preenche os campos e aciona os botões pelo JavaFX, como na seção 6.4. Só a escolha do arquivo, que usa o seletor nativo do sistema, foi trocada pela chamada direta ao cálculo do hash.
+- **Desktop:** os passos foram acionados por um programa descartável que abre o `MLRegistryApp`, preenche os campos e aciona os botões pelo JavaFX, como na seção 6.5. Só a escolha do arquivo, que usa o seletor nativo do sistema, foi trocada pela chamada direta ao cálculo do hash.
 - **API e Redis:** os passos usaram os comandos acima, com `curl` no lugar do Swagger UI.
 - **Catálogo:** foi um banco separado, `mlregistry_ensaio_f9`, para não misturar com outros dados.
 
