@@ -7,6 +7,7 @@ import br.ufg.inf.mlregistry.desktop.modelo.Execucao;
 import br.ufg.inf.mlregistry.desktop.modelo.Experimento;
 import br.ufg.inf.mlregistry.desktop.modelo.StatusPromocao;
 import br.ufg.inf.mlregistry.desktop.promocao.ResultadoPromocao;
+import br.ufg.inf.mlregistry.desktop.promocao.ResultadoReenvio;
 import br.ufg.inf.mlregistry.desktop.promocao.ServicoPromocao;
 import br.ufg.inf.mlregistry.desktop.repositorio.DadosExecucao;
 import br.ufg.inf.mlregistry.desktop.repositorio.DatasetRepositorio;
@@ -122,6 +123,8 @@ public class ExecucaoControlador {
     private ComboBox<PapelDataset> campoPapel;
     @FXML
     private Button botaoPromover;
+    @FXML
+    private Button botaoReenviar;
     @FXML
     private Label mensagem;
 
@@ -246,6 +249,20 @@ public class ExecucaoControlador {
         DialogoPromocao.pedir(id).ifPresent(pedido -> promoverEmSegundoPlano(id, pedido));
     }
 
+    /** Publica de novo, numa thread à parte, as promoções que ficaram pendentes. */
+    @FXML
+    void reenviarPendentes() {
+        reenviarEmSegundoPlano(true);
+    }
+
+    /**
+     * O reenvio que o desktop faz ao abrir. Só deixa mensagem na tela se havia alguma promoção
+     * pendente.
+     */
+    public void reenviarPendentesAoAbrir() {
+        reenviarEmSegundoPlano(false);
+    }
+
     /** Também ligado ao Enter nos campos, para o Enter não acionar o Salvar da execução. */
     @FXML
     void adicionarParametro(ActionEvent evento) {
@@ -319,6 +336,41 @@ public class ExecucaoControlador {
         botaoPromover.setDisable(true);
         mensagem.setText("Promovendo a execução nº " + id + "...");
         mensagem.setStyle("");
+        envios.execute(envio);
+    }
+
+    private void reenviarEmSegundoPlano(boolean avisarSemPendentes) {
+        Task<ResultadoReenvio> envio = new Task<>() {
+            @Override
+            protected ResultadoReenvio call() {
+                return promocao.reenviarPendentes();
+            }
+        };
+        envio.setOnSucceeded(evento -> {
+            botaoReenviar.setDisable(false);
+            ResultadoReenvio resultado = envio.getValue();
+            if (resultado.pendentes() == 0 && !avisarSemPendentes) {
+                return;
+            }
+            Telas.tentar(mensagem, "recarregar as execuções", this::recarregar);
+            if (resultado.completo()) {
+                Telas.sucesso(mensagem, resultado.mensagem());
+            } else {
+                Telas.erro(mensagem, resultado.mensagem());
+            }
+        });
+        envio.setOnFailed(evento -> {
+            botaoReenviar.setDisable(false);
+            Throwable falha = envio.getException();
+            Telas.tentar(mensagem, "reenviar as promoções pendentes", () -> {
+                throw falha instanceof RuntimeException erro ? erro : new IllegalStateException(falha);
+            });
+        });
+        botaoReenviar.setDisable(true);
+        if (avisarSemPendentes) {
+            mensagem.setText("Reenviando as promoções pendentes...");
+            mensagem.setStyle("");
+        }
         envios.execute(envio);
     }
 

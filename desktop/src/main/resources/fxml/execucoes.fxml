@@ -124,6 +124,7 @@
                 <Button text="Salvar" defaultButton="true" onAction="#salvar"/>
                 <Button text="Remover execução" onAction="#remover"/>
                 <Button fx:id="botaoPromover" text="Promover…" onAction="#promover"/>
+                <Button fx:id="botaoReenviar" text="Reenviar pendentes" onAction="#reenviarPendentes"/>
             </HBox>
             <Label fx:id="mensagem" wrapText="true"/>
         </VBox>
