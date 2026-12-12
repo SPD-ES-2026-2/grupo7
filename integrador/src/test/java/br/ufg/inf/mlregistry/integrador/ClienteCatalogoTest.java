@@ -174,6 +174,17 @@ class ClienteCatalogoTest {
     }
 
     @Test
+    void erroDeValidacaoTrazOsCamposInvalidos() {
+        respostas.put("POST /datasets", new Resposta(400, "{\"title\":\"Requisição inválida\",\"status\":400,"
+                + "\"detail\":\"Um ou mais campos estão inválidos.\",\"campos\":{\"nome\":\"não deve estar em branco\","
+                + "\"versao\":\"não deve estar em branco\"}}"));
+
+        assertThatThrownBy(() -> cliente.cadastrarDataset(dataset(null, HASH_A, PapelDataset.TREINO)))
+                .hasMessage("POST /datasets respondeu 400: Um ou mais campos estão inválidos. "
+                        + "(nome: não deve estar em branco; versao: não deve estar em branco)");
+    }
+
+    @Test
     void respostaDeErroSemJsonTrazOCorpo() {
         respostas.put("GET /datasets", new Resposta(502, "Bad Gateway"));
 

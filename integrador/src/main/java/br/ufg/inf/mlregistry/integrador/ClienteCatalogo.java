@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.StringJoiner;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -117,15 +118,28 @@ public final class ClienteCatalogo implements Catalogo {
         return lista.isArray() && !lista.isEmpty() ? Optional.of(lista.get(0).get("id").asString()) : Optional.empty();
     }
 
-    /** O {@code detail} do problem+json da API (RFC 9457), ou o corpo cru se não for JSON. */
+    /**
+     * O {@code detail} do problem+json da API (RFC 9457), seguido dos campos inválidos, quando a
+     * resposta os traz em {@code campos}; ou o corpo cru, se não for JSON.
+     */
     private static String detalhe(String corpo) {
+        JsonNode problema;
         try {
-            JsonNode problema = JSON.readTree(corpo);
-            JsonNode detail = problema.get("detail");
-            return detail != null ? detail.asString() : corpo;
+            problema = JSON.readTree(corpo);
         } catch (JacksonException e) {
             return corpo;
         }
+        JsonNode detail = problema.get("detail");
+        if (detail == null) {
+            return corpo;
+        }
+        JsonNode campos = problema.get("campos");
+        if (campos == null || !campos.isObject() || campos.isEmpty()) {
+            return detail.asString();
+        }
+        StringJoiner lista = new StringJoiner("; ", " (", ")");
+        campos.properties().forEach(campo -> lista.add(campo.getKey() + ": " + campo.getValue().asString()));
+        return detail.asString() + lista;
     }
 
     private static String codificar(String valor) {
