@@ -27,6 +27,7 @@
         <module>api</module>
         <module>desktop</module>
         <module>integrador</module>
+        <module>e2e</module>
     </modules>
 
     <properties>
