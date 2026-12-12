@@ -7,7 +7,9 @@ import static br.ufg.inf.mlregistry.integrador.EventosDeTeste.dataset;
 import static br.ufg.inf.mlregistry.integrador.EventosDeTeste.evento;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.ufg.inf.mlregistry.comum.Estagio;
 import br.ufg.inf.mlregistry.comum.EventoVersaoPromovida;
+import br.ufg.inf.mlregistry.comum.EventoVersaoRegistrada;
 import br.ufg.inf.mlregistry.comum.EventosJson;
 import br.ufg.inf.mlregistry.comum.PapelDataset;
 import br.ufg.inf.mlregistry.comum.TarefaML;
@@ -43,6 +45,8 @@ class RotaDePromocaoTest {
     private final CatalogoFalso catalogo = new CatalogoFalso();
     private final List<EntradaDaFilaDeErros> filaDeErros = new ArrayList<>();
     private FilaDeErros fila = filaDeErros::add;
+    private final List<EventoVersaoRegistrada> retornos = new ArrayList<>();
+    private RetornoAoDesktop retorno = retornos::add;
     private final ListAppender<ILoggingEvent> log = new ListAppender<>();
     private final Logger logger = (Logger) LoggerFactory.getLogger(RotaDePromocao.class);
     private CamelContext camel;
@@ -54,7 +58,8 @@ class RotaDePromocaoTest {
         logger.addAppender(log);
         camel = new DefaultCamelContext();
         camel.addRoutes(new RotaDePromocao("direct:eventos", new ProcessadorDeEventos(), catalogo,
-                entrada -> fila.guardar(entrada), Duration.ofMillis(10), Clock.fixed(AGORA, ZoneOffset.UTC)));
+                entrada -> fila.guardar(entrada), evento -> retorno.devolver(evento), Duration.ofMillis(10),
+                Clock.fixed(AGORA, ZoneOffset.UTC)));
         camel.start();
         produtor = camel.createProducerTemplate();
     }
@@ -107,12 +112,13 @@ class RotaDePromocaoTest {
 
         assertThat(catalogo.versoes).hasSize(1);
         assertThat(log.list).noneMatch(linha -> linha.getLevel() == Level.ERROR);
-        assertThat(log.list).last().satisfies(linha -> {
-            assertThat(linha.getLevel()).isEqualTo(Level.INFO);
-            assertThat(linha.getFormattedMessage()).isEqualTo("Evento " + evento.eventoId() + " já processado: "
-                    + "a execução 42 da instalação " + INSTALACAO + " já é uma versão do modelo churn-classifier. "
-                    + "Nada foi criado.");
-        });
+        assertThat(log.list).filteredOn(linha -> linha.getFormattedMessage().contains("já processado"))
+                .singleElement().satisfies(linha -> {
+                    assertThat(linha.getLevel()).isEqualTo(Level.INFO);
+                    assertThat(linha.getFormattedMessage()).isEqualTo("Evento " + evento.eventoId()
+                            + " já processado: a execução 42 da instalação " + INSTALACAO
+                            + " já é uma versão do modelo churn-classifier. Nada foi criado.");
+                });
     }
 
     @Test
@@ -121,6 +127,46 @@ class RotaDePromocaoTest {
         produtor.sendBody("direct:eventos", "null");
 
         assertThat(catalogo.chamadas()).isEmpty();
+    }
+
+    @Test
+    void versaoRegistradaVoltaParaODesktop() {
+        EventoVersaoPromovida evento = evento(42);
+
+        enviar(evento);
+
+        assertThat(retornos).containsExactly(new EventoVersaoRegistrada(EventoVersaoRegistrada.TIPO, 1, AGORA,
+                evento.eventoId(), INSTALACAO, 42, "m1", "churn-classifier", "v1", 1, Estagio.NENHUM));
+    }
+
+    @Test
+    void eventoJaProcessadoDevolveAVersaoQueJaExistia() {
+        EventoVersaoPromovida evento = evento(42);
+
+        enviar(evento);
+        enviar(evento);
+
+        assertThat(retornos).hasSize(2).extracting(EventoVersaoRegistrada::versaoId).containsOnly("v1");
+        assertThat(catalogo.chamadas()).containsOnlyOnce("versaoPorOrigem");
+    }
+
+    @Test
+    void falhaNoRetornoNaoMandaOEventoParaAFila() {
+        retorno = evento -> {
+            throw new IllegalStateException("Redis fora do ar");
+        };
+        EventoVersaoPromovida evento = evento(42);
+
+        enviar(evento);
+
+        assertThat(catalogo.versoes).hasSize(1);
+        assertThat(filaDeErros).isEmpty();
+        assertThat(log.list).last().satisfies(linha -> {
+            assertThat(linha.getLevel()).isEqualTo(Level.WARN);
+            assertThat(linha.getFormattedMessage()).isEqualTo("Evento " + evento.eventoId() + ": a versão está no "
+                    + "catálogo, mas o retorno ao desktop falhou (Redis fora do ar). "
+                    + "O desktop sincroniza pela API ao abrir.");
+        });
     }
 
     @Test

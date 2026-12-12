@@ -40,8 +40,10 @@ public final class IntegradorApp {
         boolean reprocessar = args.length > 0 && REPROCESSAR.equals(args[0]);
 
         FilaDeErrosRedis fila;
+        RetornoRedis retorno;
         try {
             fila = FilaDeErrosRedis.conectar(redis);
+            retorno = RetornoRedis.conectar(redis);
         } catch (RedisException e) {
             LOG.error("Não foi possível conectar ao Redis em {}: {}", hostEPorta, e.getMessage());
             System.exit(1);
@@ -51,7 +53,7 @@ public final class IntegradorApp {
         CamelContext camel = new DefaultCamelContext();
         camel.getShutdownStrategy().setTimeout(10);
         camel.addRoutes(new RotaDePromocao(entrada, new ProcessadorDeEventos(), new ClienteCatalogo(api), fila,
-                RotaDePromocao.PRIMEIRA_ESPERA, Clock.systemUTC()));
+                retorno, RotaDePromocao.PRIMEIRA_ESPERA, Clock.systemUTC()));
         camel.start();
         ProducerTemplate produtor = camel.createProducerTemplate();
 
@@ -61,13 +63,14 @@ public final class IntegradorApp {
                     + "Restam {} na fila.", feitas, FilaDeErrosRedis.CHAVE, fila.tamanho());
             camel.stop();
             fila.close();
+            retorno.close();
             return;
         }
-        ouvir(redis, hostEPorta, api, camel, produtor, fila);
+        ouvir(redis, hostEPorta, api, camel, produtor, fila, retorno);
     }
 
     private static void ouvir(String redis, String hostEPorta, URI api, CamelContext camel, ProducerTemplate produtor,
-            FilaDeErrosRedis fila) throws InterruptedException {
+            FilaDeErrosRedis fila, RetornoRedis retorno) throws InterruptedException {
         AssinanteRedis assinante;
         try {
             assinante = AssinanteRedis.assinar(redis, json -> produtor.sendBody(RotaDePromocao.ENTRADA, json));
@@ -76,6 +79,7 @@ public final class IntegradorApp {
                     hostEPorta, e.getMessage());
             camel.stop();
             fila.close();
+            retorno.close();
             System.exit(1);
             return;
         }
@@ -85,6 +89,7 @@ public final class IntegradorApp {
             assinante.close();
             camel.stop();
             fila.close();
+            retorno.close();
             LOG.info("Integrador encerrado.");
             encerrado.countDown();
         }, "encerramento"));

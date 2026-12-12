@@ -30,4 +30,7 @@ public interface Catalogo {
      * e o {@code eventoId}. Os datasets do evento já precisam estar cadastrados.
      */
     VersaoRegistrada criarVersao(String modeloId, EventoVersaoPromovida evento);
+
+    /** A versão que veio da execução {@code execucaoId} da instalação, se ela já tiver sido registrada. */
+    Optional<VersaoRegistrada> versaoPorOrigem(String instalacaoId, long execucaoId);
 }

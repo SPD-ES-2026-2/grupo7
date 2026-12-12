@@ -86,6 +86,16 @@ final class CatalogoFalso implements Catalogo {
         return new VersaoRegistrada(versao.id(), numero, Estagio.NENHUM);
     }
 
+    @Override
+    public synchronized Optional<VersaoRegistrada> versaoPorOrigem(String instalacaoId, long execucaoId) {
+        registrar("versaoPorOrigem");
+        return versoes.stream()
+                .filter(v -> v.evento().dados().instalacaoId().equals(instalacaoId)
+                        && v.evento().dados().execucaoId() == execucaoId)
+                .findFirst()
+                .map(v -> new VersaoRegistrada(v.id(), v.numero(), Estagio.NENHUM));
+    }
+
     synchronized List<String> chamadas() {
         return List.copyOf(chamadas);
     }
