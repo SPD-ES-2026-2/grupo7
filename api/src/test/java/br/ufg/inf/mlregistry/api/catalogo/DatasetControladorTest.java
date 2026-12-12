@@ -1,7 +1,9 @@
 package br.ufg.inf.mlregistry.api.catalogo;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -64,12 +66,13 @@ class DatasetControladorTest {
     }
 
     @Test
-    void numeroDeLinhasAusenteDa400() throws Exception {
+    void numeroDeLinhasAusenteEAceito() throws Exception {
+        given(servico.criar(any())).willReturn(DATASET);
+
         mvc.perform(post("/datasets").contentType(MediaType.APPLICATION_JSON)
                         .content(CORPO.replace("\"numLinhas\": 10000,", "")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campos.numLinhas").exists());
-        verifyNoInteractions(servico);
+                .andExpect(status().isCreated());
+        verify(servico).criar(argThat(requisicao -> requisicao.numLinhas() == null));
     }
 
     @Test

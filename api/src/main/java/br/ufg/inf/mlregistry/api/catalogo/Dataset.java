@@ -6,6 +6,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
  * Dataset registrado no catálogo. O hash SHA-256 identifica o conteúdo do arquivo Parquet.
+ *
+ * @param numLinhas número de linhas do arquivo; {@code null} quando não foi informado
  */
 @Document("datasets")
 public record Dataset(
@@ -13,7 +15,7 @@ public record Dataset(
         String nome,
         String versao,
         String caminho,
-        long numLinhas,
+        Long numLinhas,
         String hashSha256) {
 
     public Dataset {
@@ -23,7 +25,7 @@ public record Dataset(
     }
 
     /** Cria um dataset ainda sem id. */
-    public static Dataset novo(String nome, String versao, String caminho, long numLinhas, String hashSha256) {
+    public static Dataset novo(String nome, String versao, String caminho, Long numLinhas, String hashSha256) {
         return new Dataset(null, nome, versao, caminho, numLinhas, hashSha256);
     }
 

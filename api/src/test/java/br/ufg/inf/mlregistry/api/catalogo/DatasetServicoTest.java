@@ -43,6 +43,17 @@ class DatasetServicoTest {
     }
 
     @Test
+    void cadastraDatasetSemNumeroDeLinhas() {
+        Dataset criado = servico.criar(new DatasetRequisicao("clientes", "2.1", "data/clientes.parquet", null, HASH_A));
+
+        assertThat(servico.listar(HASH_A)).singleElement()
+                .satisfies(lido -> {
+                    assertThat(lido.id()).isEqualTo(criado.id());
+                    assertThat(lido.numLinhas()).isNull();
+                });
+    }
+
+    @Test
     void recusaHashRepetido() {
         servico.criar(requisicao("clientes", "2.1", HASH_A));
 
