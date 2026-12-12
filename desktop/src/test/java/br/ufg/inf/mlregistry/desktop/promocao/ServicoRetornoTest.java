@@ -44,6 +44,7 @@ class ServicoRetornoTest {
     private PromocaoRepositorio promocoes;
     private ServicoRetorno servico;
     private Long promovida;
+    private String eventoId;
 
     @BeforeEach
     void abrir() {
@@ -56,7 +57,7 @@ class ServicoRetornoTest {
         promovida = execucoes.criar(new DadosExecucao(baseline.getId(), "xgboost", "CONCLUIDA", null, null,
                 "artefatos/churn.joblib", Map.of(), Map.of(), List.of())).getId();
         promocoes = new PromocaoRepositorio(banco, instalacaoId, relogio);
-        promocoes.registrar(promovida, "churn-classifier", TarefaML.CLASSIFICACAO);
+        eventoId = promocoes.registrar(promovida, "churn-classifier", TarefaML.CLASSIFICACAO).getEventoId();
         servico = new ServicoRetorno(promocoes, instalacaoId, instalacao -> {
             assertThat(instalacao).isEqualTo(instalacaoId);
             return List.copyOf(noCatalogo);
@@ -88,6 +89,20 @@ class ServicoRetornoTest {
     void retornoDeOutraInstalacaoEIgnorado() {
         assertThat(servico.aplicar(retorno("outra-instalacao", promovida, Estagio.NENHUM))).isFalse();
 
+        assertThat(promocoes.situacaoPorExecucao()).containsEntry(promovida, StatusPromocao.PENDENTE);
+        assertThat(promocoes.estagiosNoCatalogo()).isEmpty();
+    }
+
+    @Test
+    void retornoComOutroEventoDaMesmaExecucaoEIgnorado() {
+        EventoVersaoRegistrada outroEvento = new EventoVersaoRegistrada(EventoVersaoRegistrada.TIPO, 1, AGORA,
+                "evento-que-esta-instalacao-nao-publicou", instalacaoId, promovida, "m1", "churn-classifier", "v9", 1,
+                Estagio.PRODUCTION);
+        EventoVersaoRegistrada semEvento = new EventoVersaoRegistrada(EventoVersaoRegistrada.TIPO, 1, AGORA, null,
+                instalacaoId, promovida, "m1", "churn-classifier", "v9", 1, Estagio.PRODUCTION);
+
+        assertThat(servico.aplicar(outroEvento)).isFalse();
+        assertThat(servico.aplicar(semEvento)).isFalse();
         assertThat(promocoes.situacaoPorExecucao()).containsEntry(promovida, StatusPromocao.PENDENTE);
         assertThat(promocoes.estagiosNoCatalogo()).isEmpty();
     }
@@ -135,8 +150,8 @@ class ServicoRetornoTest {
         assertThat(promocoes.situacaoPorExecucao()).containsEntry(promovida, StatusPromocao.PENDENTE);
     }
 
-    private static EventoVersaoRegistrada retorno(String instalacao, long execucaoId, Estagio estagio) {
-        return new EventoVersaoRegistrada(EventoVersaoRegistrada.TIPO, 1, AGORA, "e1", instalacao, execucaoId, "m1",
-                "churn-classifier", "v1", 1, estagio);
+    private EventoVersaoRegistrada retorno(String instalacao, long execucaoId, Estagio estagio) {
+        return new EventoVersaoRegistrada(EventoVersaoRegistrada.TIPO, 1, AGORA, eventoId, instalacao, execucaoId,
+                "m1", "churn-classifier", "v1", 1, estagio);
     }
 }

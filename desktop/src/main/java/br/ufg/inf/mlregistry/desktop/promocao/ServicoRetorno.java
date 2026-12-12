@@ -26,7 +26,9 @@ public class ServicoRetorno {
 
     /**
      * Aplica um retorno recebido pelo canal. Retornos de outras instalações, que assinam o mesmo
-     * canal, e de tipo ou versão de esquema desconhecidos são ignorados.
+     * canal, e de tipo ou versão de esquema desconhecidos são ignorados. O retorno só vale se a
+     * execução e o {@code eventoId} baterem com a promoção gravada: uma mensagem com a execução
+     * certa e outro evento não muda nada.
      *
      * @return se alguma promoção mudou
      */
@@ -40,8 +42,12 @@ public class ServicoRetorno {
         if (!instalacaoId.equals(retorno.instalacaoId())) {
             return false;
         }
-        boolean mudou = promocoes.registrarNoCatalogo(retorno.execucaoId(), retorno.versaoId(),
-                retorno.estagio().name());
+        if (retorno.eventoIdDaPromocao() == null) {
+            LOG.warning("Retorno ignorado: sem o eventoId da promoção da execução nº " + retorno.execucaoId());
+            return false;
+        }
+        boolean mudou = promocoes.registrarRetorno(retorno.execucaoId(), retorno.eventoIdDaPromocao(),
+                retorno.versaoId(), retorno.estagio().name());
         LOG.info("Retorno do evento " + retorno.eventoIdDaPromocao() + ": a execução nº " + retorno.execucaoId()
                 + " é a versão " + retorno.numero() + " do modelo " + retorno.modeloNome() + " ("
                 + retorno.estagio() + ")" + (mudou ? "" : ", que a promoção já tinha"));

@@ -99,6 +99,23 @@ public class PromocaoRepositorio extends Repositorio<Promocao, Long> {
                 .orElse(false));
     }
 
+    /**
+     * Como {@link #registrarNoCatalogo(long, String, String)}, mas só se o evento da promoção for o
+     * informado. Amarra o retorno recebido pelo canal ao evento que esta instalação publicou.
+     *
+     * @return se algo mudou; {@code false} também quando a execução e o evento não batem
+     */
+    public boolean registrarRetorno(long execucaoId, String eventoId, String versaoId, String estagio) {
+        return gravar(em -> em.createQuery("select p from Promocao p where p.execucao.id = :id "
+                        + "and p.eventoId = :eventoId", Promocao.class)
+                .setParameter("id", execucaoId)
+                .setParameter("eventoId", eventoId)
+                .getResultStream()
+                .findFirst()
+                .map(promocao -> promocao.registrarNoCatalogo(versaoId, estagio))
+                .orElse(false));
+    }
+
     /** Estágio no catálogo de cada execução cuja versão já é conhecida, pelo id da execução. */
     public Map<Long, String> estagiosNoCatalogo() {
         return ler(em -> em.createQuery("select p.execucao.id, p.estagioCatalogo from Promocao p "
